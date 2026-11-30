@@ -36,6 +36,7 @@ SYN_REPORT, SYN_DROPPED = 0, 3
 
 
 class FootSwitch(Node):
+
     def __init__(self):
         super().__init__('foot_switch')
         self.device = self.declare_parameter('device', DEVICE).value
