@@ -215,6 +215,7 @@ protected:
     bool counting = false;
     bool triggered = false;
   };
+  double initial_pose_trigger_duration_{};
   TriggerHoldState left_initial_pose_trigger_;
   TriggerHoldState right_initial_pose_trigger_;
   TriggerHoldState default_trigger_;

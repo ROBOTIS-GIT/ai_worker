@@ -28,6 +28,7 @@
 #include <iterator>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
+#include "rcl_interfaces/msg/parameter_descriptor.hpp"
 #include "rclcpp/qos.hpp"
 #include "rclcpp/time.hpp"
 #include "std_msgs/msg/header.hpp"
@@ -132,6 +133,12 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
   try {
     param_listener_ = std::make_shared<ParamListener>(get_node());
     params_ = param_listener_->get_params();
+    if (!get_node()->has_parameter("initial_pose_trigger_duration")) {
+      rcl_interfaces::msg::ParameterDescriptor descriptor;
+      descriptor.description = "Per-arm INIT hold in seconds. Defaults to trigger_duration.";
+      get_node()->declare_parameter(
+        "initial_pose_trigger_duration", rclcpp::ParameterType::PARAMETER_DOUBLE, descriptor);
+    }
   } catch (const std::exception & e) {
     fprintf(stderr, "Exception thrown during init stage with message: %s \n", e.what());
     return CallbackReturn::ERROR;
@@ -171,6 +178,14 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
     return controller_interface::CallbackReturn::ERROR;
   }
   params_ = param_listener_->get_params();
+
+  // Older configurations use trigger_duration for both gestures.
+  get_node()->get_parameter_or(
+    "initial_pose_trigger_duration", initial_pose_trigger_duration_, params_.trigger_duration);
+  if (!std::isfinite(initial_pose_trigger_duration_) || initial_pose_trigger_duration_ < 0.0) {
+    RCLCPP_ERROR(get_node()->get_logger(), "The per-arm INIT trigger duration must be nonnegative");
+    return CallbackReturn::ERROR;
+  }
 
   if (params_.style != "default" && params_.style != "advanced") {
     RCLCPP_ERROR(get_node()->get_logger(), "style must be 'default' or 'advanced'");
@@ -931,11 +946,10 @@ void LeaderJointTrajectoryCommandBroadcaster::update_initial_pose_trigger_state(
       if (!state.counting) {
         state.start_time = current_time;
         state.counting = true;
-        return;
       }
       if (
         (current_time - state.start_time) >=
-        rclcpp::Duration::from_seconds(params_.trigger_duration))
+        rclcpp::Duration::from_seconds(initial_pose_trigger_duration_))
       {
         state.counting = false;
         state.triggered = true;

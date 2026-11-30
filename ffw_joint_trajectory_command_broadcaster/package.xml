@@ -23,6 +23,7 @@
   <depend>generate_parameter_library</depend>
   <depend>hardware_interface</depend>
   <depend>pluginlib</depend>
+  <depend>rcl_interfaces</depend>
   <depend>rclcpp_lifecycle</depend>
   <depend>rcutils</depend>
   <depend>robotis_interfaces</depend>

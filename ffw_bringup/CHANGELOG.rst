@@ -6,7 +6,8 @@ Changelog for package ffw_bringup
 ------------------
 * Added pedal and pedal_device arguments to A2 bringup and a PCsensor foot switch reader for per-arm READY requests
 * Set wrist RealSense streams to 640x480 at 15 FPS and the ZED Mini to HD720 at 15 FPS with depth disabled by default
-* Set the A2 trigger hold time to zero and configured a two-second SG2 joint-mode INIT target
+* Made A2 per-arm INIT triggers immediate while retaining the two-second bilateral hold for source switching
+* Configured a two-second SG2 joint-mode INIT target
 * Contributors: Taehyeong Kim
 
 2.3.4 (2026-11-16)
