@@ -5,7 +5,7 @@ Changelog for package ffw_description
 2.3.5 (2026-11-30)
 ------------------
 * Replaced SG2 torso and lift collision geometry with boxes for the shoulders, torso, mast, and bracket in the Xacro and URDF models
-* Contributors: kimtaehyeong99
+* Contributors: Taehyeong Kim
 
 2.3.4 (2026-11-16)
 ------------------

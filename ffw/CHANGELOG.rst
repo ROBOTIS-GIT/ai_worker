@@ -6,7 +6,7 @@ Changelog for package ffw
 ------------------
 * Added optional A2 foot pedal controls for data collection, including per-arm READY requests and recording buttons
 * Updated wrist and head camera defaults, SG2 collision geometry, and per-arm motion handoff
-* Contributors: kimtaehyeong99
+* Contributors: Taehyeong Kim
 
 2.3.4 (2026-11-16)
 ------------------

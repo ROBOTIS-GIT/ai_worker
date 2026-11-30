@@ -6,7 +6,7 @@ Changelog for package ffw_joint_trajectory_command_broadcaster
 ------------------
 * Forwarded per-arm pause, resume, preset, and INIT requests during active pose transitions
 * Published arm selection, preset IDs, and transition IDs together under the teleoperation lock
-* Contributors: kimtaehyeong99
+* Contributors: Taehyeong Kim
 
 2.3.4 (2026-11-16)
 ------------------
