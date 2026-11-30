@@ -82,10 +82,16 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
+    <collision name="lift_mast">
+      <origin xyz="-0.121 0 1.000"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw_swerve/lift_link.stl" scale="0.001 0.001 0.001"/>
+        <box size="0.094 0.136 1.132"/>
+      </geometry>
+    </collision>
+    <collision name="lift_bracket">
+      <origin xyz="-0.164 0 0.370"/>
+      <geometry>
+        <box size="0.184 0.136 0.168"/>
       </geometry>
     </collision>
     <inertial>
@@ -658,10 +664,40 @@
         <color rgba="1 1 1 1"/>
       </material>
     </visual>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
+    <collision name="torso_shoulders">
+      <origin xyz="-0.002 0 0.011"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/body_arm_assy.stl" scale="0.001 0.001 0.001"/>
+        <box size="0.194 0.330 0.232"/>
+      </geometry>
+    </collision>
+    <collision name="torso_chest">
+      <origin xyz="0.012 0 -0.125"/>
+      <geometry>
+        <box size="0.154 0.306 0.060"/>
+      </geometry>
+    </collision>
+    <collision name="torso_lower">
+      <origin xyz="0.006 0 -0.1715"/>
+      <geometry>
+        <box size="0.140 0.282 0.053"/>
+      </geometry>
+    </collision>
+    <collision name="torso_waist">
+      <origin xyz="0.003 0 -0.2115"/>
+      <geometry>
+        <box size="0.132 0.240 0.037"/>
+      </geometry>
+    </collision>
+    <collision name="torso_lower_waist">
+      <origin xyz="0 0 -0.238"/>
+      <geometry>
+        <box size="0.124 0.216 0.036"/>
+      </geometry>
+    </collision>
+    <collision name="torso_mount">
+      <origin xyz="-0.003 0 -0.270"/>
+      <geometry>
+        <box size="0.118 0.174 0.050"/>
       </geometry>
     </collision>
     <inertial>
