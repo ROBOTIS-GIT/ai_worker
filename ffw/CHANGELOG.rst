@@ -2,6 +2,12 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.5 (2026-11-30)
+------------------
+* Added optional A2 foot pedal controls for data collection, including per-arm READY requests and recording buttons
+* Updated wrist and head camera defaults, SG2 collision geometry, and per-arm motion handoff
+* Contributors: kimtaehyeong99
+
 2.3.4 (2026-11-16)
 ------------------
 * Renamed F1 and F2 to W1 and W2 across bringup, descriptions, simulation, and MoveIt

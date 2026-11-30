@@ -2,6 +2,12 @@
 Changelog for package ffw_joystick_controller
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.5 (2026-11-30)
+------------------
+* Gated stick axes on the center pedal heartbeat and routed short button presses to recording, per-arm teleoperation, or drive and head mode selection
+* Added a two-button hold for control source switching in pedal mode
+* Contributors: kimtaehyeong99
+
 2.3.4 (2026-11-16)
 ------------------
 * None
