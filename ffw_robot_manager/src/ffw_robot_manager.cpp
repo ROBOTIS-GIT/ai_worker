@@ -269,14 +269,13 @@ void FfwRobotManager::update_mode_led()
   if (led_error_set_ || (dxl_state_watchdog_ && dxl_state_watchdog_->is_timed_out())) {
     return;
   }
-  const std::string mode = source_ == "model_action" ? "model_action" :
-    source_ == "teleop" && (joystick_mode_ == "head_control" || joystick_mode_ == "swerve") ?
-    joystick_mode_ : "";
-  if (mode.empty() || mode == last_mode_led_ || !led_client_->service_is_ready()) {
+  const std::string mode = source_ == "teleop" ?
+    (joystick_mode_ == "swerve" ? "swerve" : "head_control") : "idle";
+  if (mode == last_mode_led_ || !led_client_->service_is_ready()) {
     return;
   }
   bool sent = false;
-  if (mode == "model_action") {
+  if (mode == "idle") {
     sent = set_led_color(0, 255, 255, LedMode::RGB_BREATHE);
   } else if (mode == "head_control") {
     sent = set_led_color(255, 255, 255, LedMode::RGB_BREATHE);
