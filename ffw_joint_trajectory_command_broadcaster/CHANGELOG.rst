@@ -2,6 +2,10 @@
 Changelog for package ffw_joint_trajectory_command_broadcaster
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.6 (2026-12-01)
+------------------
+* None
+
 2.3.5 (2026-11-30)
 ------------------
 * Added an optional initial_pose_trigger_duration for independent per-arm INIT timing
