@@ -41,11 +41,15 @@ def generate_launch_description():
     declared_arguments = [
         DeclareLaunchArgument('model', default_value='ffw_sh5_rev1_follower',
                               description='Robot model name.'),
+        DeclareLaunchArgument('hand', default_value='hx5_d20_rev2',
+                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Hand model used for both hands.'),
         DeclareLaunchArgument('world', default_value='default',
                               description='Gz sim World'),
     ]
 
     model = LaunchConfiguration('model')
+    hand = LaunchConfiguration('hand')
     world = LaunchConfiguration('world')
 
     ffw_description_path = os.path.join(
@@ -90,6 +94,8 @@ def generate_launch_description():
                               'ffw_sh5_follower.urdf.xacro']),
         ' ',
         'model:=', model,
+        ' ',
+        'hand:=', hand,
         ' ',
         'use_sim:=true',
     ])

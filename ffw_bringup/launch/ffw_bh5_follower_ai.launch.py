@@ -54,6 +54,9 @@ def generate_launch_description():
                               description='Whether to launch the init_position node.'),
         DeclareLaunchArgument('model', default_value='ffw_bh5_rev1_follower',
                               description='Robot model name.'),
+        DeclareLaunchArgument('hand', default_value='hx5_d20_rev2',
+                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Hand model used for both hands.'),
         DeclareLaunchArgument('use_head_eef_tracker', default_value='false',
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
@@ -77,6 +80,7 @@ def generate_launch_description():
     auto_assign_cameras = LaunchConfiguration('auto_assign_cameras')
     init_position = LaunchConfiguration('init_position')
     model = LaunchConfiguration('model')
+    hand = LaunchConfiguration('hand')
     use_head_eef_tracker = LaunchConfiguration('use_head_eef_tracker')
     init_position_file = LaunchConfiguration('init_position_file')
     ros2_control_type = LaunchConfiguration('ros2_control_type')
@@ -99,6 +103,8 @@ def generate_launch_description():
         ' ',
         'model:=', model,
         ' ',
+        'hand:=', hand,
+        ' ',
         'init_position_file:=', init_position_file,
         ' ',
         'ros2_control_type:=', ros2_control_type,
@@ -107,6 +113,9 @@ def generate_launch_description():
     controller_manager_config = PathJoinSubstitution([
         FindPackageShare('ffw_bringup'), 'config', model,
         'ffw_bh5_follower_ai_hardware_controller.yaml'
+    ])
+    hand_controller_config = PathJoinSubstitution([
+        FindPackageShare('ffw_bringup'), 'config', 'common', [hand, '_controllers.yaml']
     ])
     rviz_config_file = PathJoinSubstitution([
         FindPackageShare('ffw_description'), 'rviz', 'ffw_bh5.rviz'
@@ -117,7 +126,7 @@ def generate_launch_description():
     control_node = Node(
         package='controller_manager',
         executable='ros2_control_node',
-        parameters=[robot_description, controller_manager_config],
+        parameters=[robot_description, controller_manager_config, hand_controller_config],
         output='both',
         condition=UnlessCondition(use_sim),
     )
