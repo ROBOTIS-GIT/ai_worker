@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+   <xacro:arg name="wrist_camera_type" default="d405" />
+
+   <xacro:macro name="ffw_wrist_camera" params="parent name *d401_origin">
+      <xacro:if value="${'$(arg wrist_camera_type)' == 'd401'}">
+         <link name="${name}_link"/>
+         <joint name="${name}_joint" type="fixed">
+            <parent link="${parent}"/>
+            <child link="${name}_link"/>
+            <xacro:insert_block name="d401_origin"/>
+         </joint>
+      </xacro:if>
+      <xacro:if value="${'$(arg wrist_camera_type)' == 'd405'}">
+         <xacro:sensor_d405 parent="${parent}" use_nominal_extrinsics="false" name="${name}">
+            <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
+         </xacro:sensor_d405>
+      </xacro:if>
+   </xacro:macro>
 
    <xacro:macro name="ffw_mesh_torso_collision">
       <collision>
@@ -340,9 +357,10 @@
             izz="4.156884400e-04" />
          </inertial>
       </link>
-      <xacro:sensor_d405 parent="${prefix}arm_l_link7" use_nominal_extrinsics="false" name="${prefix}camera_left">
-         <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
-      </xacro:sensor_d405>
+      <xacro:ffw_wrist_camera parent="${prefix}arm_l_link7" name="${prefix}camera_left">
+         <!-- Placeholder FFW D401 mount; replace with measured xyz (m) and rpy (rad). -->
+         <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:ffw_wrist_camera>
 
 
       <joint name="${prefix}arm_r_joint1" type="revolute">
@@ -569,9 +587,10 @@
             izz="4.156884400e-04" />
          </inertial>
       </link>
-      <xacro:sensor_d405 parent="${prefix}arm_r_link7" use_nominal_extrinsics="false" name="${prefix}camera_right">
-         <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
-      </xacro:sensor_d405>
+      <xacro:ffw_wrist_camera parent="${prefix}arm_r_link7" name="${prefix}camera_right">
+         <!-- Placeholder FFW D401 mount; replace with measured xyz (m) and rpy (rad). -->
+         <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:ffw_wrist_camera>
 
    </xacro:macro>
 

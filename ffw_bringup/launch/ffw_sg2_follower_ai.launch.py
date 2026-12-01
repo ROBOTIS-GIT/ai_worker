@@ -53,6 +53,9 @@ def generate_launch_description():
                               choices=['zed', 'realsense'],
                               description='Head camera type. zed for sg2/bg2/sh5/bh5, '
                                           'realsense for w2.'),
+        DeclareLaunchArgument('wrist_camera_type', default_value='d405',
+                              choices=['d405', 'd401'],
+                              description='Camera model mounted on both wrists.'),
         DeclareLaunchArgument('auto_assign_cameras', default_value='false',
                               choices=['true', 'false'],
                               description='Use the manual camera YAML or automatic assignment.'),
@@ -101,6 +104,8 @@ def generate_launch_description():
         'use_sim:=', use_sim,
         ' ',
         'use_mock_hardware:=', use_mock_hardware,
+        ' ',
+        'wrist_camera_type:=', LaunchConfiguration('wrist_camera_type'),
         ' ',
         'mock_sensor_commands:=', mock_sensor_commands,
         ' ',
