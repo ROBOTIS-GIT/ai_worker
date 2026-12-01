@@ -2,6 +2,10 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.6 (2026-12-01)
+------------------
+* Updated the s6 agent in the AI Worker container
+
 2.3.5 (2026-11-30)
 ------------------
 * Added optional A2 foot pedal controls for data collection, including per-arm READY requests and recording buttons

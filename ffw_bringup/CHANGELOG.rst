@@ -2,6 +2,10 @@
 Changelog for package ffw_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.6 (2026-12-01)
+------------------
+* None
+
 2.3.5 (2026-11-30)
 ------------------
 * Added pedal and pedal_device arguments to A2 bringup and a PCsensor foot switch reader for per-arm READY requests
