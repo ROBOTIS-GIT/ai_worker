@@ -53,7 +53,7 @@
     </inertial>
   </link>
 
-  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)">
+  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)" hx5_mount="true">
     <origin xyz="0.0055 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 

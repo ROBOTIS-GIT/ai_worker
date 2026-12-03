@@ -2,22 +2,6 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
    <xacro:arg name="wrist_camera_type" default="d405" />
 
-   <xacro:macro name="ffw_wrist_camera" params="parent name *d401_origin">
-      <xacro:if value="${'$(arg wrist_camera_type)' == 'd401'}">
-         <link name="${name}_link"/>
-         <joint name="${name}_joint" type="fixed">
-            <parent link="${parent}"/>
-            <child link="${name}_link"/>
-            <xacro:insert_block name="d401_origin"/>
-         </joint>
-      </xacro:if>
-      <xacro:if value="${'$(arg wrist_camera_type)' == 'd405'}">
-         <xacro:sensor_d405 parent="${parent}" use_nominal_extrinsics="false" name="${name}">
-            <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
-         </xacro:sensor_d405>
-      </xacro:if>
-   </xacro:macro>
-
    <xacro:macro name="ffw_mesh_torso_collision">
       <collision>
          <origin xyz="0 0 0" rpy="0 0 0" />
@@ -27,7 +11,7 @@
       </collision>
    </xacro:macro>
 
-   <xacro:macro name="ffw_follower_body" params="prefix parent *origin torso_collision_macro:=ffw_mesh_torso_collision">
+   <xacro:macro name="ffw_follower_body" params="prefix parent *origin torso_collision_macro:=ffw_mesh_torso_collision hx5_mount:=false">
 
       <xacro:include filename="$(find realsense2_description)/urdf/_d405.urdf.xacro" />
       <xacro:include filename="$(find ffw_description)/urdf/common/follower/zedm.urdf.xacro" />
@@ -357,11 +341,13 @@
             izz="4.156884400e-04" />
          </inertial>
       </link>
-      <xacro:ffw_wrist_camera parent="${prefix}arm_l_link7" name="${prefix}camera_left">
-         <!-- Placeholder FFW D401 mount; replace with measured xyz (m) and rpy (rad). -->
-         <origin xyz="0 0 0" rpy="0 0 0"/>
-      </xacro:ffw_wrist_camera>
 
+
+      <xacro:if value="${'$(arg wrist_camera_type)' == 'd405'}">
+         <xacro:sensor_d405 parent="${prefix}arm_l_link7" name="${prefix}camera_left" use_nominal_extrinsics="false">
+            <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
+         </xacro:sensor_d405>
+      </xacro:if>
 
       <joint name="${prefix}arm_r_joint1" type="revolute">
          <parent link="${prefix}arm_base_link" />
@@ -587,10 +573,36 @@
             izz="4.156884400e-04" />
          </inertial>
       </link>
-      <xacro:ffw_wrist_camera parent="${prefix}arm_r_link7" name="${prefix}camera_right">
-         <!-- Placeholder FFW D401 mount; replace with measured xyz (m) and rpy (rad). -->
-         <origin xyz="0 0 0" rpy="0 0 0"/>
-      </xacro:ffw_wrist_camera>
+      <xacro:if value="${'$(arg wrist_camera_type)' == 'd401'}">
+         <xacro:if value="${hx5_mount}">
+            <xacro:include filename="$(find ffw_description)/urdf/common/follower/hand_d401.urdf.xacro"/>
+            <xacro:hand_d401 parent="${prefix}hx5_d20_left_base" name="${prefix}camera_left">
+               <origin xyz="-0.001962765415 -0.067394152906 0.093135957274" rpy="1.376236931 -0.393074083 0.475184273"/>
+            </xacro:hand_d401>
+            <xacro:hand_d401 parent="${prefix}hx5_d20_right_base" name="${prefix}camera_right">
+               <origin xyz="0.00502832 0.0677108 0.0765393" rpy="-1.376236774 -0.393074204 -0.475183851"/>
+            </xacro:hand_d401>
+         </xacro:if>
+         <xacro:unless value="${hx5_mount}">
+            <link name="${prefix}camera_left_link"/>
+            <joint name="${prefix}camera_left_joint" type="fixed">
+               <parent link="${prefix}arm_l_link7"/>
+               <child link="${prefix}camera_left_link"/>
+               <origin xyz="0 0 0" rpy="0 0 0"/>
+            </joint>
+            <link name="${prefix}camera_right_link"/>
+            <joint name="${prefix}camera_right_joint" type="fixed">
+               <parent link="${prefix}arm_r_link7"/>
+               <child link="${prefix}camera_right_link"/>
+               <origin xyz="0 0 0" rpy="0 0 0"/>
+            </joint>
+         </xacro:unless>
+      </xacro:if>
+      <xacro:if value="${'$(arg wrist_camera_type)' == 'd405'}">
+         <xacro:sensor_d405 parent="${prefix}arm_r_link7" name="${prefix}camera_right" use_nominal_extrinsics="false">
+            <origin xyz="0.108236 -0.021 -0.062552" rpy="-1.57079632679 1.66678943569 0"/>
+         </xacro:sensor_d405>
+      </xacro:if>
 
    </xacro:macro>
 

@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+   <xacro:macro name="hand_d401" params="parent *origin name:=camera">
+      <link name="${name}_link"/>
+      <joint name="${name}_joint" type="fixed">
+         <parent link="${parent}"/>
+         <child link="${name}_link"/>
+         <xacro:insert_block name="origin"/>
+      </joint>
+   </xacro:macro>
+</robot>
