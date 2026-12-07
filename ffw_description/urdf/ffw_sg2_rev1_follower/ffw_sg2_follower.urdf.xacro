@@ -19,24 +19,6 @@
 
   <xacro:include filename="$(find ffw_description)/gazebo/$(arg model)/ffw_sg2_follower.gazebo.xacro" />
 
-  <xacro:macro name="sg2_collision_box" params="name xyz size">
-    <collision name="$(arg prefix)${name}">
-      <origin xyz="${xyz}" />
-      <geometry>
-        <box size="${size}" />
-      </geometry>
-    </collision>
-  </xacro:macro>
-
-  <xacro:macro name="sg2_torso_collisions">
-    <xacro:sg2_collision_box name="torso_shoulders" xyz="-0.002 0 0.011" size="0.194 0.330 0.232" />
-    <xacro:sg2_collision_box name="torso_chest" xyz="0.012 0 -0.125" size="0.154 0.306 0.060" />
-    <xacro:sg2_collision_box name="torso_lower" xyz="0.006 0 -0.1715" size="0.140 0.282 0.053" />
-    <xacro:sg2_collision_box name="torso_waist" xyz="0.003 0 -0.2115" size="0.132 0.240 0.037" />
-    <xacro:sg2_collision_box name="torso_lower_waist" xyz="0 0 -0.238" size="0.124 0.216 0.036" />
-    <xacro:sg2_collision_box name="torso_mount" xyz="-0.003 0 -0.270" size="0.118 0.174 0.050" />
-  </xacro:macro>
-
   <link name="$(arg prefix)base_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -118,8 +100,12 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <xacro:sg2_collision_box name="lift_mast" xyz="-0.121 0 1.000" size="0.094 0.136 1.132" />
-    <xacro:sg2_collision_box name="lift_bracket" xyz="-0.164 0 0.370" size="0.184 0.136 0.168" />
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="${swerve_meshes_dir}/lift_link.stl" scale="0.001 0.001 0.001" />
+      </geometry>
+    </collision>
     <inertial>
        <origin xyz="-1.286987800e-01 -1.604580800e-05 8.945601700e-01" />
        <mass value="17.9" />
@@ -137,7 +123,7 @@
   <!-- Gazebo plugins/sensors -->
   <xacro:ffw_sg2_follower_gazebo prefix="$(arg prefix)" />
 
-  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)" torso_collision_macro="sg2_torso_collisions">
+  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)">
     <origin xyz="-0.0199 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 

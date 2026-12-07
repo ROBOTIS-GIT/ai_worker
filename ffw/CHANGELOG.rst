@@ -2,6 +2,11 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Restored the A2 leader controls, camera defaults and SG2 follower configuration from before PR #151
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * Updated the s6 agent in the AI Worker container
