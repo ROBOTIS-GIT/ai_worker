@@ -2,6 +2,14 @@
 Changelog for package ffw_moveit_config
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.6 (2026-12-01)
+------------------
+* None
+
+2.3.5 (2026-11-30)
+------------------
+* None
+
 2.3.4 (2026-11-16)
 ------------------
 * Renamed F1 and F2 MoveIt configurations and model choices to W1 and W2

@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-   <xacro:macro name="ffw_follower_body" params="prefix parent *origin">
+   <xacro:macro name="ffw_mesh_torso_collision">
+      <collision>
+         <origin xyz="0 0 0" rpy="0 0 0" />
+         <geometry>
+            <mesh filename="${meshes_file_direction}/body_arm_assy.stl" scale="0.001 0.001 0.001" />
+         </geometry>
+      </collision>
+   </xacro:macro>
+
+   <xacro:macro name="ffw_follower_body" params="prefix parent *origin torso_collision_macro:=ffw_mesh_torso_collision">
 
       <xacro:include filename="$(find realsense2_description)/urdf/_d405.urdf.xacro" />
       <xacro:include filename="$(find ffw_description)/urdf/common/follower/zedm.urdf.xacro" />
@@ -26,12 +35,7 @@
                   <color rgba="1 1 1 1"/>
                </material>
          </visual>
-         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/body_arm_assy.stl" scale="0.001 0.001 0.001" />
-            </geometry>
-         </collision>
+         <xacro:call macro="${torso_collision_macro}" />
          <inertial>
             <origin xyz="-1.492287800e-02 2.731522500e-03 -4.342526400e-02" />
             <mass value="6.193955900e+00" />

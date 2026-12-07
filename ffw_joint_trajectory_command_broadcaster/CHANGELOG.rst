@@ -2,6 +2,17 @@
 Changelog for package ffw_joint_trajectory_command_broadcaster
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.6 (2026-12-01)
+------------------
+* None
+
+2.3.5 (2026-11-30)
+------------------
+* Added an optional initial_pose_trigger_duration for independent per-arm INIT timing
+* Forwarded per-arm pause, resume, preset, and INIT requests during active pose transitions
+* Published arm selection, preset IDs, and transition IDs together under the teleoperation lock
+* Contributors: Taehyeong Kim
+
 2.3.4 (2026-11-16)
 ------------------
 * None
