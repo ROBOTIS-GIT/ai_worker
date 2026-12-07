@@ -657,10 +657,58 @@
         <color rgba="1 1 1 1"/>
       </material>
     </visual>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
+    <collision name="torso_neck">
+      <origin xyz="0.09 0 0.1185"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/w/body_arm_assy.stl" scale="0.001 0.001 0.001"/>
+        <box size="0.074 0.084 0.043"/>
+      </geometry>
+    </collision>
+    <collision name="torso_upper">
+      <origin xyz="0.063 0 0.0775"/>
+      <geometry>
+        <box size="0.148 0.346 0.043"/>
+      </geometry>
+    </collision>
+    <collision name="torso_shoulders">
+      <origin xyz="0.0545 0 -0.0155"/>
+      <geometry>
+        <box size="0.189 0.346 0.147"/>
+      </geometry>
+    </collision>
+    <collision name="torso_chest">
+      <origin xyz="0.0665 0 -0.1105"/>
+      <geometry>
+        <box size="0.151 0.3 0.047"/>
+      </geometry>
+    </collision>
+    <collision name="torso_lower">
+      <origin xyz="0.0635 0 -0.1535"/>
+      <geometry>
+        <box size="0.139 0.278 0.043"/>
+      </geometry>
+    </collision>
+    <collision name="torso_upper_waist">
+      <origin xyz="0.0605 0 -0.1835"/>
+      <geometry>
+        <box size="0.127 0.248 0.021"/>
+      </geometry>
+    </collision>
+    <collision name="torso_waist">
+      <origin xyz="0.058 0 -0.202"/>
+      <geometry>
+        <box size="0.122 0.23 0.02"/>
+      </geometry>
+    </collision>
+    <collision name="torso_lower_waist">
+      <origin xyz="0.056 0 -0.2285"/>
+      <geometry>
+        <box size="0.118 0.21 0.037"/>
+      </geometry>
+    </collision>
+    <collision name="torso_mount">
+      <origin xyz="0.0515 0 -0.2605"/>
+      <geometry>
+        <box size="0.107 0.146 0.031"/>
       </geometry>
     </collision>
     <inertial>
