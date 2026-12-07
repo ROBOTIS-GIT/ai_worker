@@ -2,6 +2,11 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Updated W1 and W2 follower torso collision geometry to match the shared body mesh
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * Updated the s6 agent in the AI Worker container
