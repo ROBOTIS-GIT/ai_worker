@@ -2,6 +2,11 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Fitted nine collision boxes to the shared W1 and W2 torso mesh in the Xacro and both follower URDFs
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * None
