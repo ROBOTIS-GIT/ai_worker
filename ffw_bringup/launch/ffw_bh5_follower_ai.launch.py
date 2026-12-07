@@ -19,7 +19,7 @@
 from ffw_bringup.launch_utils import start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import IncludeLaunchDescription, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -27,6 +27,7 @@ from launch.substitutions import Command, FindExecutable, LaunchConfiguration, P
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from robotis_hand_bringup.launch_utils import resolve_hand_models
 
 
 def generate_launch_description():
@@ -54,9 +55,9 @@ def generate_launch_description():
                               description='Whether to launch the init_position node.'),
         DeclareLaunchArgument('model', default_value='ffw_bh5_rev1_follower',
                               description='Robot model name.'),
-        DeclareLaunchArgument('hand', default_value='hx5_d20_rev2',
-                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
-                              description='Hand model used for both hands.'),
+        DeclareLaunchArgument('hand', default_value='auto',
+                              choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Detect matching fingertip revisions or select both hands.'),
         DeclareLaunchArgument('use_head_eef_tracker', default_value='false',
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
@@ -367,6 +368,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         declared_arguments + [
+            OpaqueFunction(function=resolve_hand_models, kwargs={
+                'model_argument': 'hand', 'controllers': (140, 110)}),
             *teleoperation_start_handlers,
             control_node,
             robot_state_pub_node,

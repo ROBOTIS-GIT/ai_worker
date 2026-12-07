@@ -21,6 +21,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import ExecuteProcess
 from launch.actions import IncludeLaunchDescription
+from launch.actions import OpaqueFunction
 from launch.actions import RegisterEventHandler
 from launch.actions import TimerAction
 from launch.conditions import IfCondition
@@ -34,6 +35,7 @@ from launch.substitutions import PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from robotis_hand_bringup.launch_utils import resolve_hand_models
 
 
 def generate_launch_description():
@@ -63,9 +65,9 @@ def generate_launch_description():
                               description='Whether to launch the init_position node.'),
         DeclareLaunchArgument('model', default_value='ffw_sh5_rev1_follower',
                               description='Robot model name.'),
-        DeclareLaunchArgument('hand', default_value='hx5_d20_rev2',
-                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
-                              description='Hand model used for both hands.'),
+        DeclareLaunchArgument('hand', default_value='auto',
+                              choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Detect matching fingertip revisions or select both hands.'),
         DeclareLaunchArgument('use_head_eef_tracker', default_value='false',
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
@@ -479,6 +481,8 @@ def generate_launch_description():
 
     return LaunchDescription(
         declared_arguments + [
+            OpaqueFunction(function=resolve_hand_models, kwargs={
+                'model_argument': 'hand', 'controllers': (140, 110)}),
             *teleoperation_start_handlers,
             control_node,
             robot_state_pub_node,
