@@ -147,8 +147,9 @@ protected:
   void command_source_state_callback(const std_msgs::msg::String::SharedPtr msg);
   void control_status_callback(
     const robotis_interfaces::msg::ControlModeStatus::SharedPtr msg);
-  void publish_control_command_locked(
-    uint8_t preset_arms = 0, uint8_t initial_pose_arms = 0, uint8_t pause_arms = 0);
+  void publish_control_command(
+    const std::string & preset_target_arm = "none",
+    const std::string & initial_pose_target_arm = "none");
   void set_control_mode_callback(
     const std::shared_ptr<robotis_interfaces::srv::SetControlMode::Request> request,
     std::shared_ptr<robotis_interfaces::srv::SetControlMode::Response> response);
@@ -215,7 +216,6 @@ protected:
     bool counting = false;
     bool triggered = false;
   };
-  double initial_pose_trigger_duration_{};
   TriggerHoldState left_initial_pose_trigger_;
   TriggerHoldState right_initial_pose_trigger_;
   TriggerHoldState default_trigger_;

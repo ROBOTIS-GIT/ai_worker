@@ -2,6 +2,11 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Restored the SG2 torso and lift collision geometry used before PR #151
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * None

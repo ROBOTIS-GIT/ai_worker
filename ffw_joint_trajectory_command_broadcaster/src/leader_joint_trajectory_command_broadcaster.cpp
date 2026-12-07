@@ -28,7 +28,6 @@
 #include <iterator>
 
 #include "hardware_interface/types/hardware_interface_type_values.hpp"
-#include "rcl_interfaces/msg/parameter_descriptor.hpp"
 #include "rclcpp/qos.hpp"
 #include "rclcpp/time.hpp"
 #include "std_msgs/msg/header.hpp"
@@ -133,12 +132,6 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
   try {
     param_listener_ = std::make_shared<ParamListener>(get_node());
     params_ = param_listener_->get_params();
-    if (!get_node()->has_parameter("initial_pose_trigger_duration")) {
-      rcl_interfaces::msg::ParameterDescriptor descriptor;
-      descriptor.description = "Per-arm INIT hold in seconds. Defaults to trigger_duration.";
-      get_node()->declare_parameter(
-        "initial_pose_trigger_duration", rclcpp::ParameterType::PARAMETER_DOUBLE, descriptor);
-    }
   } catch (const std::exception & e) {
     fprintf(stderr, "Exception thrown during init stage with message: %s \n", e.what());
     return CallbackReturn::ERROR;
@@ -178,14 +171,6 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
     return controller_interface::CallbackReturn::ERROR;
   }
   params_ = param_listener_->get_params();
-
-  // Older configurations use trigger_duration for both gestures.
-  get_node()->get_parameter_or(
-    "initial_pose_trigger_duration", initial_pose_trigger_duration_, params_.trigger_duration);
-  if (!std::isfinite(initial_pose_trigger_duration_) || initial_pose_trigger_duration_ < 0.0) {
-    RCLCPP_ERROR(get_node()->get_logger(), "The per-arm INIT trigger duration must be nonnegative");
-    return CallbackReturn::ERROR;
-  }
 
   if (params_.style != "default" && params_.style != "advanced") {
     RCLCPP_ERROR(get_node()->get_logger(), "style must be 'default' or 'advanced'");
@@ -430,8 +415,7 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
   last_heartbeat_ = std::chrono::steady_clock::time_point{};
 
   if (params_.enable_teleoperation) {
-    std::lock_guard<std::mutex> lock(teleoperation_mutex_);
-    publish_control_command_locked();
+    publish_control_command();
   }
 
   return CallbackReturn::SUCCESS;
@@ -899,15 +883,17 @@ void LeaderJointTrajectoryCommandBroadcaster::request_final_initial_pose(
   }
   uint8_t accepted_arms = 0;
   uint8_t unavailable_arms = 0;
+  uint8_t busy_arms = 0;
   {
     std::lock_guard<std::mutex> lock(teleoperation_mutex_);
     unavailable_arms = target_arms & static_cast<uint8_t>(~initial_pose_available_arms_);
-    accepted_arms = target_arms & initial_pose_available_arms_;
+    busy_arms = target_arms & (initial_pose_busy_arms_ | preset_busy_arms_);
+    accepted_arms = target_arms & initial_pose_available_arms_ &
+      static_cast<uint8_t>(~(initial_pose_busy_arms_ | preset_busy_arms_));
     if (accepted_arms != 0) {
       requested_arms_ &= static_cast<uint8_t>(~accepted_arms);
       initial_pose_busy_arms_ |= accepted_arms;
       ++transition_id_;
-      publish_control_command_locked(0, accepted_arms);
     }
   }
 
@@ -917,6 +903,12 @@ void LeaderJointTrajectoryCommandBroadcaster::request_final_initial_pose(
       "Ignoring %s trigger: no initial pose configured for that arm in the current mode",
       arms_to_name(unavailable_arms).c_str());
   }
+  if (busy_arms != 0) {
+    RCLCPP_WARN(
+      get_node()->get_logger(),
+      "Ignoring %s trigger: another pose movement is already in progress",
+      arms_to_name(busy_arms).c_str());
+  }
   if (accepted_arms == 0) {
     return;
   }
@@ -925,6 +917,7 @@ void LeaderJointTrajectoryCommandBroadcaster::request_final_initial_pose(
     get_node()->get_logger(),
     "%s trigger held; final initial pose requested",
     arms_to_name(accepted_arms).c_str());
+  publish_control_command("none", arms_to_name(accepted_arms));
 }
 
 void LeaderJointTrajectoryCommandBroadcaster::update_initial_pose_trigger_state(
@@ -946,10 +939,11 @@ void LeaderJointTrajectoryCommandBroadcaster::update_initial_pose_trigger_state(
       if (!state.counting) {
         state.start_time = current_time;
         state.counting = true;
+        return;
       }
       if (
         (current_time - state.start_time) >=
-        rclcpp::Duration::from_seconds(initial_pose_trigger_duration_))
+        rclcpp::Duration::from_seconds(params_.trigger_duration))
       {
         state.counting = false;
         state.triggered = true;
@@ -964,24 +958,28 @@ void LeaderJointTrajectoryCommandBroadcaster::update_initial_pose_trigger_state(
   }
 }
 
-void LeaderJointTrajectoryCommandBroadcaster::publish_control_command_locked(
-  const uint8_t preset_arms, const uint8_t initial_pose_arms, const uint8_t pause_arms)
+void LeaderJointTrajectoryCommandBroadcaster::publish_control_command(
+  const std::string & preset_target_arm,
+  const std::string & initial_pose_target_arm)
 {
   if (!control_command_publisher_) {
     return;
   }
 
   robotis_interfaces::msg::ControlModeCommand command;
-  command.transition_id = transition_id_;
-  command.control_mode = requested_control_mode_;
-  command.enabled_arms = arms_to_name(requested_arms_);
-  command.initial_pose_target_arm = arms_to_name(initial_pose_arms);
-  // On the control topic a targeted preset ID of zero cancels motion for that arm.
-  // Preserve the selected preset IDs for the next request.
-  command.preset_target_arm = arms_to_name(preset_arms | pause_arms);
-  command.left_preset_id = (pause_arms & kLeftArm) ? 0 : left_preset_id_;
-  command.right_preset_id = (pause_arms & kRightArm) ? 0 : right_preset_id_;
-  requested_arms_rt_.store(requested_arms_, std::memory_order_release);
+  uint8_t requested_arms = 0;
+  {
+    std::lock_guard<std::mutex> lock(teleoperation_mutex_);
+    requested_arms = requested_arms_;
+    command.transition_id = transition_id_;
+    command.control_mode = requested_control_mode_;
+    command.enabled_arms = arms_to_name(requested_arms);
+    command.preset_target_arm = preset_target_arm;
+    command.initial_pose_target_arm = initial_pose_target_arm;
+    command.left_preset_id = left_preset_id_;
+    command.right_preset_id = right_preset_id_;
+  }
+  requested_arms_rt_.store(requested_arms, std::memory_order_release);
   control_command_publisher_->publish(command);
 }
 
@@ -1005,27 +1003,52 @@ void LeaderJointTrajectoryCommandBroadcaster::teleoperation_command_callback(
     return;
   }
 
-  std::lock_guard<std::mutex> lock(teleoperation_mutex_);
-  uint8_t pause_arms = 0;
-  switch (msg->command) {
-    case robotis_interfaces::msg::TeleoperationCommand::COMMAND_ENABLE:
-      requested_arms_ |= target_arms;
-      break;
-    case robotis_interfaces::msg::TeleoperationCommand::COMMAND_DISABLE:
-      pause_arms = target_arms;
-      requested_arms_ &= ~target_arms;
-      break;
-    case robotis_interfaces::msg::TeleoperationCommand::COMMAND_TOGGLE:
-      pause_arms = requested_arms_ & target_arms;
-      requested_arms_ ^= target_arms;
-      break;
-    default:
-      RCLCPP_WARN(
-        get_node()->get_logger(), "Ignoring unknown teleoperation command: %u", msg->command);
-      return;
+  bool changed = false;
+  uint8_t blocked_arms = 0;
+  {
+    std::lock_guard<std::mutex> lock(teleoperation_mutex_);
+    const uint8_t previous_arms = requested_arms_;
+    switch (msg->command) {
+      case robotis_interfaces::msg::TeleoperationCommand::COMMAND_ENABLE: {
+          blocked_arms = target_arms & initial_pose_busy_arms_;
+          requested_arms_ |= target_arms & static_cast<uint8_t>(~blocked_arms);
+          break;
+        }
+      case robotis_interfaces::msg::TeleoperationCommand::COMMAND_DISABLE:
+        requested_arms_ &= static_cast<uint8_t>(~target_arms);
+        break;
+      case robotis_interfaces::msg::TeleoperationCommand::COMMAND_TOGGLE: {
+          const uint8_t disable_arms = target_arms & requested_arms_;
+          const uint8_t requested_enable_arms = target_arms &
+            static_cast<uint8_t>(~requested_arms_);
+          blocked_arms = requested_enable_arms & initial_pose_busy_arms_;
+          const uint8_t enable_arms = requested_enable_arms &
+            static_cast<uint8_t>(~blocked_arms);
+          requested_arms_ &= static_cast<uint8_t>(~disable_arms);
+          requested_arms_ |= enable_arms;
+          break;
+        }
+      default:
+        RCLCPP_WARN(
+          get_node()->get_logger(), "Ignoring unknown teleoperation command: %u",
+          static_cast<unsigned int>(msg->command));
+        return;
+    }
+    changed = previous_arms != requested_arms_;
+    if (changed) {
+      ++transition_id_;
+    }
   }
-  ++transition_id_;
-  publish_control_command_locked(0, 0, pause_arms);
+  if (blocked_arms != 0) {
+    RCLCPP_WARN(
+      get_node()->get_logger(),
+      "Ignoring teleoperation enable for %s while initial pose movement is in progress",
+      arms_to_name(blocked_arms).c_str());
+  }
+  if (!changed) {
+    return;
+  }
+  publish_control_command();
 }
 
 void LeaderJointTrajectoryCommandBroadcaster::command_source_state_callback(
@@ -1064,8 +1087,9 @@ void LeaderJointTrajectoryCommandBroadcaster::command_source_state_callback(
     initial_pose_busy_arms_ = 0;
     preset_busy_arms_ = 0;
     ++transition_id_;
-    publish_control_command_locked();
   }
+  requested_arms_rt_.store(0, std::memory_order_release);
+  publish_control_command();
   RCLCPP_INFO(
     get_node()->get_logger(), "Leader action output %s (source=%s); teleoperation requests cleared",
     enabled ? "enabled" : "disabled",
@@ -1103,8 +1127,8 @@ void LeaderJointTrajectoryCommandBroadcaster::set_control_mode_callback(
     response->accepted = true;
     response->transition_id = ++transition_id_;
     response->message = "Control mode request accepted";
-    publish_control_command_locked();
   }
+  publish_control_command();
 }
 
 void LeaderJointTrajectoryCommandBroadcaster::set_teleoperation_callback(
@@ -1129,6 +1153,14 @@ void LeaderJointTrajectoryCommandBroadcaster::set_teleoperation_callback(
   {
     std::lock_guard<std::mutex> lock(teleoperation_mutex_);
     if (request->enabled) {
+      const uint8_t blocked_arms = target_arms & initial_pose_busy_arms_;
+      if (blocked_arms != 0) {
+        response->accepted = false;
+        response->transition_id = transition_id_;
+        response->message =
+          "Teleoperation cannot be enabled while initial pose movement is in progress";
+        return;
+      }
       requested_arms_ |= target_arms;
     } else {
       requested_arms_ &= static_cast<uint8_t>(~target_arms);
@@ -1136,8 +1168,8 @@ void LeaderJointTrajectoryCommandBroadcaster::set_teleoperation_callback(
     response->accepted = true;
     response->transition_id = ++transition_id_;
     response->message = "Arm state request accepted";
-    publish_control_command_locked(0, 0, request->enabled ? 0 : target_arms);
   }
+  publish_control_command();
 }
 
 void LeaderJointTrajectoryCommandBroadcaster::set_preset_callback(
@@ -1173,6 +1205,13 @@ void LeaderJointTrajectoryCommandBroadcaster::set_preset_callback(
   }
   {
     std::lock_guard<std::mutex> lock(teleoperation_mutex_);
+    if ((target_arms & initial_pose_busy_arms_) != 0) {
+      response->accepted = false;
+      response->transition_id = transition_id_;
+      response->message =
+        "Preset cannot be started while initial pose movement is in progress";
+      return;
+    }
     // Disable the selected arms in the same command that starts their preset motion.
     requested_arms_ &= static_cast<uint8_t>(~target_arms);
     if ((target_arms & kLeftArm) != 0) {
@@ -1184,8 +1223,8 @@ void LeaderJointTrajectoryCommandBroadcaster::set_preset_callback(
     response->accepted = true;
     response->transition_id = ++transition_id_;
     response->message = "Preset request accepted; selected arm teleoperation requests cleared";
-    publish_control_command_locked(target_arms);
   }
+  publish_control_command(request->target_arm);
 }
 
 void LeaderJointTrajectoryCommandBroadcaster::control_status_callback(
