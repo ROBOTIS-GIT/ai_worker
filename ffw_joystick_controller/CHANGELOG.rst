@@ -2,6 +2,11 @@
 Changelog for package ffw_joystick_controller
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Restored the A2 button and stick mappings used before foot pedal support
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * None
