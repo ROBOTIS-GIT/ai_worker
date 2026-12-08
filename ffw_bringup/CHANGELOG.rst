@@ -2,6 +2,12 @@
 Changelog for package ffw_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.3.7 (2026-12-07)
+------------------
+* Restored the previous A2 launch and trigger settings, camera defaults and SG2 initial pose
+* Removed the foot switch node
+* Contributors: Taehyeong Kim
+
 2.3.6 (2026-12-01)
 ------------------
 * None

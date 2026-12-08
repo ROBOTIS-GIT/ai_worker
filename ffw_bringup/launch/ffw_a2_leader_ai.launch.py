@@ -24,11 +24,8 @@ from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument, ExecuteProcess, GroupAction, LogInfo, RegisterEventHandler,
 )
-from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import (
-    Command, FindExecutable, IfElseSubstitution, LaunchConfiguration, PathJoinSubstitution,
-)
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.descriptions import ParameterFile
 from launch_ros.substitutions import FindPackageShare
@@ -48,19 +45,10 @@ def generate_launch_description():
         if type(value) not in (int, float) or not math.isfinite(value):
             raise ValueError(f'{controller_config_path}: {key} must be a finite angle in radians')
 
-    pedal = LaunchConfiguration('pedal')
     declared_arguments = [
         DeclareLaunchArgument(
-            'pedal', default_value='false', choices=['true', 'false'],
-            description='Use the three-pedal button mapping and per-arm INIT triggers.',
-        ),
-        DeclareLaunchArgument(
-            'pedal_device', default_value='/dev/input/by-id/usb-PCsensor_FootSwitch-event-kbd',
-            description='Linux input event device for the three-pedal switch.',
-        ),
-        DeclareLaunchArgument(
             'style', default_value='default', choices=['default', 'advanced'],
-            description='Without pedals: both triggers (default) or joystick buttons (advanced).',
+            description='Default: both triggers start/stop teleop. Advanced: joystick buttons.',
         ),
         DeclareLaunchArgument(
             'description_file',
@@ -134,8 +122,7 @@ def generate_launch_description():
         arguments=[
             '--controller-ros-args',
             ['-r /leader/joystick_controller_right/joystick_mode:=/reference/joystick/mode',
-             ' -p style:=', IfElseSubstitution(pedal, 'advanced', LaunchConfiguration('style')),
-             ' -p pedal:=', pedal],
+             ' -p style:=', LaunchConfiguration('style')],
             'joint_trajectory_command_broadcaster',
             'trigger_position_controller',
             'joystick_controller',
@@ -180,11 +167,6 @@ def generate_launch_description():
     leader_with_namespace = GroupAction(
         actions=[
             PushRosNamespace('leader'),
-            Node(
-                package='ffw_bringup', executable='foot_switch', output='screen',
-                condition=IfCondition(pedal),
-                parameters=[{'device': LaunchConfiguration('pedal_device')}],
-            ),
             trigger_target_handler,
             control_node,
             robot_controller_spawner,

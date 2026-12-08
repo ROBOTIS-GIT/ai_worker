@@ -1,10 +1,4 @@
 leader_joystick_controller:
-  pedal: {
-    type: bool,
-    default_value: false,
-    description: "Enable PCsensor foot-switch axis and button routing.",
-    read_only: true
-  }
   style: {
     type: string,
     default_value: "default",
