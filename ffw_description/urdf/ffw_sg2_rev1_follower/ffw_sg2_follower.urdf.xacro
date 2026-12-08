@@ -2,6 +2,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ffw_sg2_follower">
   <xacro:property name="meshes_file_direction" value="package://ffw_description/meshes/$(arg model)" />
   <xacro:property name="swerve_meshes_dir" value="package://ffw_description/meshes/common/follower/ffw_swerve" />
+  <xacro:property name="swerve_collision_dir" value="package://ffw_description/meshes/collision/gazebo/ffw" />
+  <xacro:include filename="$(find ffw_description)/urdf/common/follower/swerve_collision.xacro" />
   <xacro:arg name="use_sim" default="false" />
   <xacro:arg name="use_mock_hardware" default="false" />
   <xacro:arg name="mock_sensor_commands" default="false" />
@@ -19,24 +21,6 @@
 
   <xacro:include filename="$(find ffw_description)/gazebo/$(arg model)/ffw_sg2_follower.gazebo.xacro" />
 
-  <xacro:macro name="sg2_collision_box" params="name xyz size">
-    <collision name="$(arg prefix)${name}">
-      <origin xyz="${xyz}" />
-      <geometry>
-        <box size="${size}" />
-      </geometry>
-    </collision>
-  </xacro:macro>
-
-  <xacro:macro name="sg2_torso_collisions">
-    <xacro:sg2_collision_box name="torso_shoulders" xyz="-0.002 0 0.011" size="0.194 0.330 0.232" />
-    <xacro:sg2_collision_box name="torso_chest" xyz="0.012 0 -0.125" size="0.154 0.306 0.060" />
-    <xacro:sg2_collision_box name="torso_lower" xyz="0.006 0 -0.1715" size="0.140 0.282 0.053" />
-    <xacro:sg2_collision_box name="torso_waist" xyz="0.003 0 -0.2115" size="0.132 0.240 0.037" />
-    <xacro:sg2_collision_box name="torso_lower_waist" xyz="0 0 -0.238" size="0.124 0.216 0.036" />
-    <xacro:sg2_collision_box name="torso_mount" xyz="-0.003 0 -0.270" size="0.118 0.174 0.050" />
-  </xacro:macro>
-
   <link name="$(arg prefix)base_link">
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0" />
@@ -47,12 +31,15 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/base_mobile_assy.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_base_collision />
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="-0.076400 0.000000 0.168500" />
+        <geometry><box size="0.657399 0.741199 0.341000" /></geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
        <!-- Center the base inertia to reduce biased yaw under straight motion -->
        <origin xyz="0 0 0" />
@@ -118,8 +105,9 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <xacro:sg2_collision_box name="lift_mast" xyz="-0.121 0 1.000" size="0.094 0.136 1.132" />
-    <xacro:sg2_collision_box name="lift_bracket" xyz="-0.164 0 0.370" size="0.184 0.136 0.168" />
+    <collision>
+      <geometry><mesh filename="package://ffw_description/meshes/collision/sg2_sh5/lift_link.stl" /></geometry>
+    </collision>
     <inertial>
        <origin xyz="-1.286987800e-01 -1.604580800e-05 8.945601700e-01" />
        <mass value="17.9" />
@@ -137,11 +125,11 @@
   <!-- Gazebo plugins/sensors -->
   <xacro:ffw_sg2_follower_gazebo prefix="$(arg prefix)" />
 
-  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)" torso_collision_macro="sg2_torso_collisions">
+  <xacro:ffw_follower_body proxy_collisions="true" parent="$(arg prefix)base_link" prefix="$(arg prefix)">
     <origin xyz="-0.0199 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 
-  <xacro:rh_p12_rn_a parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
+  <xacro:rh_p12_rn_a use_sim="$(arg use_sim)" proxy_collisions="true" parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:rh_p12_rn_a>
 
@@ -163,7 +151,7 @@
     </visual>
   </link>
 
-  <xacro:rh_p12_rn_a parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
+  <xacro:rh_p12_rn_a use_sim="$(arg use_sim)" proxy_collisions="true" parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:rh_p12_rn_a>
 
@@ -202,12 +190,9 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/left_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="left_wheel_steer_link" />
+    </xacro:if>
     <inertial>
        <origin xyz="9.802769300e-03 -5.471240900e-02 -1.376533800e-01" />
        <mass value="7.550951000e-01" />
@@ -233,18 +218,12 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <!-- <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/left_wheel_drive_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision> -->
-    <collision>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
-      <geometry>
-        <cylinder radius="0.0865" length="0.05"/>
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="1.57079632679 0 0" />
+        <geometry><cylinder radius="0.0865" length="0.05" /></geometry>
+      </collision>
+    </xacro:if>
     <inertial>
        <origin xyz="0.000000000e+00 -1.499601700e-03 0.000000000e+00" />
        <mass value="3.795460500e+00" />
@@ -271,12 +250,9 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/right_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="right_wheel_steer_link" />
+    </xacro:if>
     <inertial>
        <origin xyz="9.802728600e-03 5.471240900e-02 -1.376533400e-01" />
        <mass value="7.550951000e-01" />
@@ -302,18 +278,12 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <!-- <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/right_wheel_drive_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision> -->
-    <collision>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
-      <geometry>
-        <cylinder radius="0.0865" length="0.05"/>
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="1.57079632679 0 0" />
+        <geometry><cylinder radius="0.0865" length="0.05" /></geometry>
+      </collision>
+    </xacro:if>
     <inertial>
        <origin xyz="0.000000000e+00 1.499601700e-03 0.000000000e+00" />
        <mass value="3.795460500e+00" />
@@ -340,12 +310,9 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/rear_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="right_wheel_steer_link" />
+    </xacro:if>
     <inertial>
        <origin xyz="9.802728600e-03 5.471240900e-02 -1.376533400e-01" />
        <mass value="7.550951000e-01" />
@@ -371,18 +338,12 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
-      <geometry>
-        <cylinder radius="0.0865" length="0.05"/>
-      </geometry>
-    </collision>
-    <!-- <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/rear_wheel_drive_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision> -->
+    <xacro:if value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="1.57079632679 0 0" />
+        <geometry><cylinder radius="0.0865" length="0.05" /></geometry>
+      </collision>
+    </xacro:if>
     <inertial>
        <origin xyz="0.000000000e+00 1.499601700e-03 0.000000000e+00" />
        <mass value="3.795460500e+00" />

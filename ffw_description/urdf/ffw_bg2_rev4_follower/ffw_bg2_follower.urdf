@@ -21,9 +21,14 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
+      <origin xyz="-0.004141 0.000000 0.160800"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw_base/base_mobile_assy.stl" scale="0.001 0.001 0.001"/>
+        <box size="0.574282 0.513000 0.323600"/>
+      </geometry>
+    </collision>
+    <collision>
+      <geometry>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/lift_link.stl"/>
       </geometry>
     </collision>
     <inertial>
@@ -57,9 +62,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/body_arm_assy.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_base_link.stl"/>
       </geometry>
     </collision>
     <inertial>
@@ -86,12 +90,6 @@
         <color rgba="0.2 0.2 0.2 1"/>
       </material>
     </visual>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/head_link1.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <inertial>
       <origin xyz="2.533965600e-02 0.000000000e+00 4.774514600e-02"/>
       <mass value="0.123518"/>
@@ -117,9 +115,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/head_link2.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/head_link2.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -139,12 +136,6 @@
         <color rgba="0.25 0.25 0.25 1.0"/>
       </material>
     </visual>
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/zedm.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
   </link>
   <joint name="zed_camera_center_joint" type="fixed">
     <parent link="zed_camera_link"/>
@@ -199,9 +190,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link1.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link1.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -229,9 +219,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link2.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_left_right_link2.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -259,9 +248,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link3.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link3.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -289,9 +277,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link4.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link4.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -319,9 +306,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link5.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link5.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -349,9 +335,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link6.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link6.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -379,9 +364,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_l_link7.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_l_link7.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -443,9 +427,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link1.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link1.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -473,9 +456,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link2.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_left_right_link2.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -503,9 +485,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link3.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link3.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -533,9 +514,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link4.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link4.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -563,9 +543,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link5.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link5.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -593,9 +572,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link6.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link6.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -623,9 +601,8 @@
       </material>
     </visual>
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/follower/ffw/arm_r_link7.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/ffw/arm_r_link7.stl" scale="1 1 1"/>
       </geometry>
     </collision>
     <inertial>
@@ -676,9 +653,8 @@
   <!-- base -->
   <link name="gripper_l_rh_p12_rn_base">
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/base.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/rh_p12_rn_a/gripper_base.stl"/>
       </geometry>
     </collision>
     <visual>
@@ -707,12 +683,6 @@
   </joint>
   <!-- rh_p12_rn_r1 -->
   <link name="gripper_l_rh_p12_rn_r1">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/r1.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -740,12 +710,6 @@
   </joint>
   <!-- rh_p12_rn_r2 -->
   <link name="gripper_l_rh_p12_rn_r2">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/r2.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -773,12 +737,6 @@
   </joint>
   <!-- rh_p12_rn_l1 -->
   <link name="gripper_l_rh_p12_rn_l1">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/l1.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -806,12 +764,6 @@
   </joint>
   <!-- rh_p12_rn_l2 -->
   <link name="gripper_l_rh_p12_rn_l2">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/l2.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -851,9 +803,8 @@
   <!-- base -->
   <link name="gripper_r_rh_p12_rn_base">
     <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/base.stl" scale="0.001 0.001 0.001"/>
+        <mesh filename="package://ffw_description/meshes/collision/rh_p12_rn_a/gripper_base.stl"/>
       </geometry>
     </collision>
     <visual>
@@ -882,12 +833,6 @@
   </joint>
   <!-- rh_p12_rn_r1 -->
   <link name="gripper_r_rh_p12_rn_r1">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/r1.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -915,12 +860,6 @@
   </joint>
   <!-- rh_p12_rn_r2 -->
   <link name="gripper_r_rh_p12_rn_r2">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/r2.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -948,12 +887,6 @@
   </joint>
   <!-- rh_p12_rn_l1 -->
   <link name="gripper_r_rh_p12_rn_l1">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/l1.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>
@@ -981,12 +914,6 @@
   </joint>
   <!-- rh_p12_rn_l2 -->
   <link name="gripper_r_rh_p12_rn_l2">
-    <collision>
-      <origin rpy="0 0 0" xyz="0 0 0"/>
-      <geometry>
-        <mesh filename="package://ffw_description/meshes/common/rh_p12_rn_a/l2.stl" scale="0.001 0.001 0.001"/>
-      </geometry>
-    </collision>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0"/>
       <geometry>

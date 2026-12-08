@@ -35,12 +35,22 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${base_meshes_dir}/base_mobile_assy.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0.01" />
+        <geometry><box size="0.51 0.50 0.02" /></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0 0 0.17" />
+        <geometry><box size="0.56 0.51 0.30" /></geometry>
+      </collision>
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="-0.015000 0.000000 0.160800" />
+        <geometry><box size="0.596000 0.515000 0.323600" /></geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
       <origin xyz="-8.880608700e-03 -4.758427800e-03 3.886366400e-01" />
       <mass value="5.435831600e+01" />
@@ -61,10 +71,7 @@
       </material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${base_meshes_dir}/lift_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
+      <geometry><mesh filename="package://ffw_description/meshes/collision/w/lift_link.stl" /></geometry>
     </collision>
     <inertial>
        <origin xyz="-1.4244239e-01 -1.9465150e-05  7.5969115e-01 " />
@@ -84,7 +91,7 @@
     <origin xyz="-0.05 0 1.4166" rpy="0 0 0" />
   </xacro:w_follower_body>
 
-  <xacro:hx2_d1 parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
+  <xacro:hx2_d1 use_sim="$(arg use_sim)" parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
     <origin xyz="0.00025 0 -0.050" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:hx2_d1>
 
@@ -106,7 +113,7 @@
     </visual>
   </link>
 
-  <xacro:hx2_d1 parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
+  <xacro:hx2_d1 use_sim="$(arg use_sim)" parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
     <origin xyz="0.00025 0 -0.050" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:hx2_d1>
 

@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro">
-	<xacro:macro name="zed_camera" params="name=zed model=zedm">
+	<xacro:macro name="zed_camera" params="name=zed model=zedm collision:=true">
 		<link name="${name}_camera_link" />
 		<link name="${name}_camera_center">
 			<visual>
@@ -12,12 +12,14 @@
 					<color rgba="0.25 0.25 0.25 1.0"/>
 				</material>
 			</visual>
-			<collision>
-				<origin xyz="0 0 0" rpy="0 0 0"/>
-				<geometry>
-					<mesh filename="file://$(find ffw_description)/meshes/common/follower/zedm.stl" scale="0.001 0.001 0.001"/>
-				</geometry>
-			</collision>
+			<xacro:if value="${collision}">
+				<collision>
+					<origin xyz="0 0 0" rpy="0 0 0"/>
+					<geometry>
+						<mesh filename="file://$(find ffw_description)/meshes/common/follower/zedm.stl" scale="0.001 0.001 0.001"/>
+					</geometry>
+				</collision>
+			</xacro:if>
 		</link>
 		<joint name="${name}_camera_center_joint" type="fixed">
 			<parent link="${name}_camera_link"/>

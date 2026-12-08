@@ -27,10 +27,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/body_arm_assy.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_base_link.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="4.1882462e-02 1.4554650e-03 -2.5285820e-02" />
@@ -59,12 +56,6 @@
                   <color rgba="0.2 0.2 0.2 1"/>
                </material>
          </visual>
-         <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/head_link1.stl" scale="0.001 0.001 0.001" />
-            </geometry>
-         </collision>
          <inertial>
             <origin xyz="2.7487768e-03 0.000000000e+00 5.4082906e-02" />
             <mass value="9.9838595e-02" />
@@ -92,10 +83,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/head_link2.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/head_link2.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-7.4491858e-03 1.2053096e-04  -1.5070119e-02" />
@@ -129,10 +117,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link1.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_l_link1.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="1.6448037e-02  9.9818309e-02 -4.5551477e-04" />
@@ -161,10 +146,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link2.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_left_right_link2.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-5.9392289e-03 3.5195037e-04 -1.5133153e-01" />
@@ -193,10 +175,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link3.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_l_link3.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="3.2294435e-02  4.5752619e-04 -1.0291055e-01" />
@@ -225,10 +204,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link4.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_l_link4.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-3.7954451e-02  4.1746236e-03 -1.2520776e-01" />
@@ -257,10 +233,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link5.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_l_link5.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="5.4154219e-04  5.0767999e-04 -9.1696376e-02" />
@@ -289,10 +262,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link6.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_l_link6.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-1.0013518e-03  9.5279809e-03 -5.7082715e-02" />
@@ -321,10 +291,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_l_link7.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_left_right_link7.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="5.1094689e-03  0.0000000e-03 -3.2688561e-02" />
@@ -358,10 +325,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link1.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_r_link1.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="1.6448037e-02 -9.9818309e-02  -4.5551476e-04" />
@@ -390,10 +354,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link2.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_left_right_link2.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-5.9392289e-03 -3.5195036e-04 -1.5133153e-01" />
@@ -422,10 +383,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link3.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_r_link3.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="3.1694998e-02 -4.4338959e-04 -1.0357584e-01" />
@@ -454,10 +412,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link4.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_r_link4.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-3.9014457e-02 -4.0055016e-03 -1.2582887e-01" />
@@ -486,10 +441,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link5.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_r_link5.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="5.4154219e-04 -5.0768000e-04 -9.1696376e-02" />
@@ -518,10 +470,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link6.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_r_link6.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-1.0107158e-03 -9.6306409e-03 -5.7060109e-02" />
@@ -550,10 +499,7 @@
                </material>
          </visual>
          <collision>
-            <origin xyz="0 0 0" rpy="0 0 0" />
-            <geometry>
-               <mesh filename="${meshes_file_direction}/arm_r_link7.stl" scale="0.001 0.001 0.001" />
-            </geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/w/arm_left_right_link7.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="5.1094689e-03  0.0000000e-03 -3.2688561e-02" />

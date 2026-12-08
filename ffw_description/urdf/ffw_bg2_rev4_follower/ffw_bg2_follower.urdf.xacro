@@ -35,11 +35,24 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
+    <xacro:if value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0.01" />
+        <geometry><box size="0.51 0.50 0.02" /></geometry>
+      </collision>
+      <collision>
+        <origin xyz="0 0 0.17" />
+        <geometry><box size="0.56 0.51 0.30" /></geometry>
+      </collision>
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="-0.004141 0.000000 0.160800" />
+        <geometry><box size="0.574282 0.513000 0.323600" /></geometry>
+      </collision>
+    </xacro:unless>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${base_meshes_dir}/base_mobile_assy.stl" scale="0.001 0.001 0.001" />
-      </geometry>
+      <geometry><mesh filename="package://ffw_description/meshes/collision/ffw/lift_link.stl" /></geometry>
     </collision>
     <inertial>
       <origin xyz="-8.880608700e-03 -4.758427800e-03 3.886366400e-01" />
@@ -50,11 +63,11 @@
     </inertial>
   </link>
 
-  <xacro:ffw_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)">
+  <xacro:ffw_follower_body proxy_collisions="true" parent="$(arg prefix)base_link" prefix="$(arg prefix)">
     <origin xyz="0.0055 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 
-  <xacro:rh_p12_rn_a parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
+  <xacro:rh_p12_rn_a use_sim="$(arg use_sim)" proxy_collisions="true" parent="$(arg prefix)arm_l_link7" prefix="$(arg prefix)gripper_l_">
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:rh_p12_rn_a>
 
@@ -76,7 +89,7 @@
     </visual>
   </link>
 
-  <xacro:rh_p12_rn_a parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
+  <xacro:rh_p12_rn_a use_sim="$(arg use_sim)" proxy_collisions="true" parent="$(arg prefix)arm_r_link7" prefix="$(arg prefix)gripper_r_">
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:rh_p12_rn_a>
 

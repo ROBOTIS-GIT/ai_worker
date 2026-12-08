@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="swerve_collision_mesh" params="part">
+    <collision>
+      <geometry><mesh filename="${swerve_collision_dir}/${part}.stl" /></geometry>
+    </collision>
+  </xacro:macro>
+
+  <xacro:macro name="swerve_base_collision">
+    <xacro:swerve_collision_mesh part="base_link_deck" />
+    <xacro:swerve_collision_mesh part="base_link_center" />
+    <xacro:swerve_collision_mesh part="base_link_left" />
+    <xacro:swerve_collision_mesh part="base_link_right" />
+  </xacro:macro>
+</robot>
