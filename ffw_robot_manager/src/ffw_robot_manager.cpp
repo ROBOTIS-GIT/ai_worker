@@ -81,6 +81,7 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
 
   source_.clear();
   joystick_mode_.clear();
+  active_arms_ = "none";
   last_mode_led_.clear();
   const auto mode_qos = rclcpp::QoS(1).reliable().transient_local();
   source_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
@@ -91,6 +92,13 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
     "/reference/joystick/mode", mode_qos, [this](const std_msgs::msg::String & msg) {
       joystick_mode_ = msg.data;
+      update_mode_led();
+    });
+  control_status_sub_ =
+    get_node()->create_subscription<robotis_interfaces::msg::ControlModeStatus>(
+    "/control/status", mode_qos,
+    [this](const robotis_interfaces::msg::ControlModeStatus & msg) {
+      active_arms_ = msg.active_arms;
       update_mode_led();
     });
 
@@ -271,18 +279,23 @@ void FfwRobotManager::update_mode_led()
   }
   const std::string mode = source_ == "teleop" ?
     (joystick_mode_ == "swerve" ? "swerve" : "head_control") : "idle";
-  if (mode == last_mode_led_ || !led_client_->service_is_ready()) {
+  const std::string led_state = mode + (source_ == "teleop" ? ":" + active_arms_ : "");
+  if (led_state == last_mode_led_ || !led_client_->service_is_ready()) {
     return;
   }
   bool sent = false;
   if (mode == "idle") {
     sent = set_led_color(0, 255, 255, LedMode::RGB_BREATHE);
-  } else if (mode == "head_control") {
-    sent = set_led_color(255, 255, 255, LedMode::RGB_BREATHE);
-  } else if (mode == "swerve") {
-    sent = set_led_color(255, 255, 0, LedMode::RGB_BREATHE);
+  } else {
+    const uint32_t blue = mode == "head_control" ? 255 : 0;
+    const bool left_active = active_arms_ == "left" || active_arms_ == "both";
+    const bool right_active = active_arms_ == "right" || active_arms_ == "both";
+    sent = set_led_values(
+      255, 255, blue, 255, 255, blue,
+      left_active ? LedMode::RGB : LedMode::RGB_BREATHE,
+      right_active ? LedMode::RGB : LedMode::RGB_BREATHE);
   }
-  if (sent) {last_mode_led_ = mode;}
+  if (sent) {last_mode_led_ = led_state;}
 }
 
 bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
