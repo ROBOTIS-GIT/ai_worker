@@ -57,7 +57,7 @@ def generate_launch_description():
                               description='Robot model name.'),
         DeclareLaunchArgument('hand', default_value='auto',
                               choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
-                              description='Detect matching fingertip revisions or select both hands.'),
+                              description='Detect fingertip revisions or select manually.'),
         DeclareLaunchArgument('use_head_eef_tracker', default_value='false',
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
