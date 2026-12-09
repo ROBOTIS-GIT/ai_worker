@@ -56,8 +56,7 @@ JoystickController::JoystickController()
 }
 
 // Helper methods for better code organization
-double JoystickController::normalize_joystick_value(
-  double raw_adc, bool is_tact_switch, double deadzone) const
+double JoystickController::normalize_joystick_value(double raw_adc, bool is_tact_switch) const
 {
   if (is_tact_switch) {
     return raw_adc;
@@ -73,22 +72,21 @@ double JoystickController::normalize_joystick_value(
   }
 
   // Apply deadzone
-  if (deadzone >= 1.0 || std::abs(normalized_value) < deadzone) {
+  if (std::abs(normalized_value) < params_.deadzone) {
     return 0.0;
   }
 
   // Normalize after deadzone
   if (normalized_value > 0) {
-    normalized_value = (normalized_value - deadzone) / (1.0 - deadzone);
+    normalized_value = (normalized_value - params_.deadzone) / (1.0 - params_.deadzone);
   } else {
-    normalized_value = (normalized_value + deadzone) / (1.0 - deadzone);
+    normalized_value = (normalized_value + params_.deadzone) / (1.0 - params_.deadzone);
   }
 
   return normalized_value;
 }
 
-std::vector<double> JoystickController::read_and_normalize_sensor_values(
-  size_t sensor_idx, double deadzone) const
+std::vector<double> JoystickController::read_and_normalize_sensor_values(size_t sensor_idx) const
 {
   std::vector<double> normalized_values(state_interface_types_.size(), 0.0);
 
@@ -111,7 +109,7 @@ std::vector<double> JoystickController::read_and_normalize_sensor_values(
       continue;
     }
     bool is_tact_switch = (j == constants::TACT_SWITCH_INTERFACE_INDEX);
-    double normalized_value = normalize_joystick_value(raw_adc, is_tact_switch, deadzone);
+    double normalized_value = normalize_joystick_value(raw_adc, is_tact_switch);
     if (!std::isfinite(normalized_value)) {
       continue;
     }
@@ -470,7 +468,6 @@ controller_interface::return_type JoystickController::update(
   bool left_tact_switch_pressed = false;
   bool right_tact_switch_pressed = false;
 
-  const double deadzone = sample_joystick_deadzone();
   // Process each sensor
   for (size_t sensor_idx = 0; sensor_idx < sensorxel_joy_names_.size(); ++sensor_idx) {
     const auto & sensor_name = sensorxel_joy_names_[sensor_idx];
@@ -480,7 +477,7 @@ controller_interface::return_type JoystickController::update(
     auto & last_active_positions = sensor_last_active_positions_[sensor_name];
 
     // Read and normalize sensor values
-    std::vector<double> normalized_values = read_and_normalize_sensor_values(sensor_idx, deadzone);
+    std::vector<double> normalized_values = read_and_normalize_sensor_values(sensor_idx);
 
     // Update joystick values
     update_joystick_values(sensor_name, normalized_values, joystick_values,
