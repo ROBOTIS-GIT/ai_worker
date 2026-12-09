@@ -129,9 +129,11 @@ protected:
   // Service client for LED control
   rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>::SharedPtr led_client_;
 
-  rclcpp::Subscription<std_msgs::msg::String>::SharedPtr source_sub_, joystick_mode_sub_;
+  rclcpp::Subscription<std_msgs::msg::String>::SharedPtr joystick_mode_sub_;
   rclcpp::Subscription<robotis_interfaces::msg::ControlModeStatus>::SharedPtr control_status_sub_;
-  std::string source_, joystick_mode_, active_arms_, last_mode_led_;
+  std::string control_source_, joystick_mode_, active_arms_, last_mode_led_;
+  uint8_t control_state_ = robotis_interfaces::msg::ControlModeStatus::STATE_HOLDING;
+  rclcpp::TimerBase::SharedPtr led_timer_;
   std::mutex led_mutex_;
   void update_mode_led();
 
