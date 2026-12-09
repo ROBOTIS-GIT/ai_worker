@@ -85,7 +85,6 @@
   <gazebo>
       <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
         <parameters>$(find ffw_bringup)/config/$(arg model)/ffw_bh5_follower_ai_hardware_controller.yaml</parameters>
-        <parameters>$(find ffw_bringup)/config/common/$(arg hand)_controllers.yaml</parameters>
       </plugin>
   </gazebo>
 
