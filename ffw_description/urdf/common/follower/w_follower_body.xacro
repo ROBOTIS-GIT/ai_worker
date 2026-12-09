@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-   <xacro:macro name="w_follower_body" params="prefix parent *origin">
+   <xacro:macro name="w_follower_body" params="prefix parent *origin use_sim:=false">
 
       <xacro:include filename="$(find ffw_description)/urdf/common/follower/wrist_d401.urdf.xacro" />
       <xacro:include filename="$(find realsense2_description)/urdf/_d455.urdf.xacro" />
@@ -47,6 +47,11 @@
          <dynamics damping="0.1" />
       </joint>
       <link name="${prefix}head_link1">
+         <xacro:if value="${use_sim}">
+           <collision>
+             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/w/head_link1.stl" /></geometry>
+           </collision>
+         </xacro:if>
          <visual>
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
@@ -83,7 +88,7 @@
                </material>
          </visual>
          <collision>
-           <geometry><mesh filename="package://ffw_description/meshes/collision/w/head_link2.stl" /></geometry>
+           <geometry><mesh filename="package://ffw_description/meshes/collision/${'gazebo/w' if use_sim else 'w'}/head_link2.stl" /></geometry>
          </collision>
          <inertial>
             <origin xyz="-7.4491858e-03 1.2053096e-04  -1.5070119e-02" />

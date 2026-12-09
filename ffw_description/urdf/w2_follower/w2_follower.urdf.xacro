@@ -125,7 +125,7 @@
   <!-- Gazebo plugins/sensors -->
   <xacro:w2_follower_gazebo prefix="$(arg prefix)" />
 
-  <xacro:w_follower_body parent="$(arg prefix)base_link" prefix="$(arg prefix)">
+  <xacro:w_follower_body use_sim="$(arg use_sim)" parent="$(arg prefix)base_link" prefix="$(arg prefix)">
     <origin xyz="-0.075 0 1.423" rpy="0 0 0" />
   </xacro:w_follower_body>
 

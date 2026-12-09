@@ -2,6 +2,8 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
    <xacro:macro name="hx5_d20_left" params="prefix parent *origin include_palm_frame:=true use_sim:=false">
       <xacro:property name="meshes_file_direction" value="package://ffw_description/meshes/common/hx5_d20/hx5_d20_left" />
+      <!-- Keep the neutral pose just inside the DART joint stop in Gazebo. -->
+      <xacro:property name="flexion_lower" value="${-0.002 if use_sim else 0.0}" />
 
       <joint name="${prefix}hx5_d20_left_joint" type="fixed">
          <xacro:insert_block name="origin" />
@@ -233,7 +235,7 @@
          <child link="${prefix}finger_l_link6" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link6">
@@ -264,7 +266,7 @@
          <child link="${prefix}finger_l_link7" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link7">
@@ -295,7 +297,7 @@
          <child link="${prefix}finger_l_link8" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link8">
@@ -374,7 +376,7 @@
          <child link="${prefix}finger_l_link10" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link10">
@@ -405,7 +407,7 @@
          <child link="${prefix}finger_l_link11" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link11">
@@ -436,7 +438,7 @@
          <child link="${prefix}finger_l_link12" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link12">
@@ -515,7 +517,7 @@
          <child link="${prefix}finger_l_link14" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link14">
@@ -546,7 +548,7 @@
          <child link="${prefix}finger_l_link15" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link15">
@@ -577,7 +579,7 @@
          <child link="${prefix}finger_l_link16" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link16">
@@ -656,7 +658,7 @@
          <child link="${prefix}finger_l_link18" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link18">
@@ -687,7 +689,7 @@
          <child link="${prefix}finger_l_link19" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link19">
@@ -718,7 +720,7 @@
          <child link="${prefix}finger_l_link20" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link20">

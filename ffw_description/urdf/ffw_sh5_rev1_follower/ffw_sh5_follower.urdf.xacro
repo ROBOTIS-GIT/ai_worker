@@ -123,7 +123,7 @@
     <origin xyz="0.0 0.0 0.0" rpy="0 0 0"/>
   </joint>
 
-  <xacro:ffw_follower_body proxy_collisions="true" parent="$(arg prefix)base_link" prefix="$(arg prefix)">
+  <xacro:ffw_follower_body proxy_collisions="true" use_sim="$(arg use_sim)" parent="$(arg prefix)base_link" prefix="$(arg prefix)">
     <origin xyz="-0.0199 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 

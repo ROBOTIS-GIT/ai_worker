@@ -6,6 +6,9 @@
         <hardware>
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </hardware>
+        <xacro:include filename="$(find ffw_description)/ros2_control/gazebo_gripper_mimics.xacro"/>
+        <xacro:gazebo_gripper_mimics side="l"/>
+        <xacro:gazebo_gripper_mimics side="r"/>
       </xacro:if>
       <xacro:unless value="$(arg use_sim)">
         <hardware>

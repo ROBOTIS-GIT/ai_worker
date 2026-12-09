@@ -10,7 +10,7 @@
       </collision>
    </xacro:macro>
 
-   <xacro:macro name="ffw_follower_body" params="prefix parent *origin torso_collision_macro:=ffw_mesh_torso_collision proxy_collisions:=false">
+   <xacro:macro name="ffw_follower_body" params="prefix parent *origin torso_collision_macro:=ffw_mesh_torso_collision proxy_collisions:=false use_sim:=false">
 
       <xacro:include filename="$(find realsense2_description)/urdf/_d405.urdf.xacro" />
       <xacro:include filename="$(find ffw_description)/urdf/common/follower/zedm.urdf.xacro" />
@@ -63,6 +63,11 @@
          <dynamics damping="0.1" />
       </joint>
       <link name="${prefix}head_link1">
+         <xacro:if value="${use_sim}">
+           <collision>
+             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/ffw/head_link1.stl" /></geometry>
+           </collision>
+         </xacro:if>
          <visual>
             <origin xyz="0 0 0" rpy="0 0 0" />
             <geometry>
@@ -72,7 +77,7 @@
                   <color rgba="0.2 0.2 0.2 1"/>
                </material>
          </visual>
-         <xacro:unless value="${proxy_collisions}">
+         <xacro:unless value="${proxy_collisions or use_sim}">
            <collision>
               <origin xyz="0 0 0" rpy="0 0 0" />
               <geometry>
@@ -107,7 +112,7 @@
                </material>
          </visual>
          <collision>
-           <geometry><mesh filename="${collision_dir}/head_link2.stl" scale="${collision_scale}" /></geometry>
+           <geometry><mesh filename="${'package://ffw_description/meshes/collision/gazebo/ffw' if use_sim else collision_dir}/head_link2.stl" scale="${'1 1 1' if use_sim else collision_scale}" /></geometry>
          </collision>
          <inertial>
             <origin xyz="3.052563400e-03 1.180475700e-03 -1.593280400e-02" />
