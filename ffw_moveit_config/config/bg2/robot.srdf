@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <robot name="ffw_bg2_follower">
   <!-- Model-specific collision rules. Cross-arm collision checks remain enabled. -->
+  <!-- FCL consistently reports overlap between the simplified torso and head meshes. -->
   <group name="arm_l">
     <chain base_link="arm_base_link" tip_link="end_effector_l_link" />
   </group>
@@ -42,11 +43,21 @@
   <disable_collisions link1="arm_base_link" link2="arm_r_link1" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="base_link" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="head_link1" reason="Adjacent" />
+  <disable_collisions link1="arm_base_link" link2="head_link2" reason="Always" />
   <disable_collisions link1="arm_l_link1" link2="arm_l_link2" reason="Adjacent" />
+  <disable_collisions link1="arm_l_link1" link2="arm_l_link3" reason="Separated over joint range" />
+  <disable_collisions link1="arm_l_link1" link2="arm_l_link4" reason="Separated over joint range" />
   <disable_collisions link1="arm_l_link2" link2="arm_l_link3" reason="Adjacent" />
+  <disable_collisions link1="arm_l_link2" link2="arm_l_link4" reason="Elbow collision proxy overlap" />
   <disable_collisions link1="arm_l_link3" link2="arm_l_link4" reason="Adjacent" />
+  <disable_collisions link1="arm_l_link3" link2="arm_l_link5" reason="Separated over joint range" />
+  <disable_collisions link1="arm_l_link3" link2="arm_l_link6" reason="Separated over joint range" />
+  <disable_collisions link1="arm_l_link3" link2="arm_l_link7" reason="Separated over joint range" />
   <disable_collisions link1="arm_l_link4" link2="arm_l_link5" reason="Adjacent" />
+  <disable_collisions link1="arm_l_link4" link2="arm_l_link6" reason="Separated over joint range" />
+  <disable_collisions link1="arm_l_link4" link2="arm_l_link7" reason="Wrist collision proxy overlap" />
   <disable_collisions link1="arm_l_link5" link2="arm_l_link6" reason="Adjacent" />
+  <disable_collisions link1="arm_l_link5" link2="arm_l_link7" reason="Separated over joint range" />
   <disable_collisions link1="arm_l_link6" link2="arm_l_link7" reason="Adjacent" />
   <disable_collisions link1="arm_l_link6" link2="camera_left_link" reason="Adjacent" />
   <disable_collisions link1="arm_l_link6" link2="gripper_l_rh_p12_rn_base" reason="Adjacent" />
@@ -55,10 +66,19 @@
   <disable_collisions link1="arm_l_link7" link2="gripper_l_rh_p12_rn_l1" reason="Adjacent" />
   <disable_collisions link1="arm_l_link7" link2="gripper_l_rh_p12_rn_r1" reason="Adjacent" />
   <disable_collisions link1="arm_r_link1" link2="arm_r_link2" reason="Adjacent" />
+  <disable_collisions link1="arm_r_link1" link2="arm_r_link3" reason="Separated over joint range" />
+  <disable_collisions link1="arm_r_link1" link2="arm_r_link4" reason="Separated over joint range" />
   <disable_collisions link1="arm_r_link2" link2="arm_r_link3" reason="Adjacent" />
+  <disable_collisions link1="arm_r_link2" link2="arm_r_link4" reason="Elbow collision proxy overlap" />
   <disable_collisions link1="arm_r_link3" link2="arm_r_link4" reason="Adjacent" />
+  <disable_collisions link1="arm_r_link3" link2="arm_r_link5" reason="Separated over joint range" />
+  <disable_collisions link1="arm_r_link3" link2="arm_r_link6" reason="Separated over joint range" />
+  <disable_collisions link1="arm_r_link3" link2="arm_r_link7" reason="Separated over joint range" />
   <disable_collisions link1="arm_r_link4" link2="arm_r_link5" reason="Adjacent" />
+  <disable_collisions link1="arm_r_link4" link2="arm_r_link6" reason="Separated over joint range" />
+  <disable_collisions link1="arm_r_link4" link2="arm_r_link7" reason="Wrist collision proxy overlap" />
   <disable_collisions link1="arm_r_link5" link2="arm_r_link6" reason="Adjacent" />
+  <disable_collisions link1="arm_r_link5" link2="arm_r_link7" reason="Separated over joint range" />
   <disable_collisions link1="arm_r_link6" link2="arm_r_link7" reason="Adjacent" />
   <disable_collisions link1="arm_r_link6" link2="camera_right_link" reason="Adjacent" />
   <disable_collisions link1="arm_r_link6" link2="gripper_r_rh_p12_rn_base" reason="Adjacent" />
