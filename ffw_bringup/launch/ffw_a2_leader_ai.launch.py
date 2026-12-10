@@ -17,18 +17,14 @@
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
 import math
-from pathlib import Path
 
-from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (
-    DeclareLaunchArgument, ExecuteProcess, GroupAction, LogInfo, RegisterEventHandler,
+    DeclareLaunchArgument, ExecuteProcess, GroupAction, LogInfo, OpaqueFunction,
+    RegisterEventHandler,
 )
-from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.substitutions import (
-    Command, FindExecutable, IfElseSubstitution, LaunchConfiguration, PathJoinSubstitution,
-)
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node, PushRosNamespace
 from launch_ros.descriptions import ParameterFile
 from launch_ros.substitutions import FindPackageShare
@@ -36,31 +32,20 @@ import yaml
 
 
 def generate_launch_description():
-    controller_config_path = (
-        Path(get_package_share_directory('ffw_bringup'))
-        / 'config' / 'ffw_a2_leader' / 'ffw_a2_leader_ai_hardware_controller.yaml'
-    )
-    with controller_config_path.open(encoding='utf-8') as config_file:
-        controller_config = yaml.safe_load(config_file)
-    trigger_config = controller_config['/**']['trigger_position_controller']['ros__parameters']
-    for key in ('left_neutral_position', 'right_neutral_position'):
-        value = trigger_config.get(key) if isinstance(trigger_config, dict) else None
-        if type(value) not in (int, float) or not math.isfinite(value):
-            raise ValueError(f'{controller_config_path}: {key} must be a finite angle in radians')
+    controller_config_path = LaunchConfiguration('controller_config_file')
 
-    pedal = LaunchConfiguration('pedal')
     declared_arguments = [
         DeclareLaunchArgument(
-            'pedal', default_value='false', choices=['true', 'false'],
-            description='Use the three-pedal button mapping and per-arm INIT triggers.',
-        ),
-        DeclareLaunchArgument(
-            'pedal_device', default_value='/dev/input/by-id/usb-PCsensor_FootSwitch-event-kbd',
-            description='Linux input event device for the three-pedal switch.',
+            'controller_config_file',
+            default_value=PathJoinSubstitution([
+                FindPackageShare('ffw_bringup'), 'config', 'ffw_a2_leader',
+                'ffw_a2_leader_ai_hardware_controller.yaml',
+            ]),
+            description='A2 hardware controller configuration file.',
         ),
         DeclareLaunchArgument(
             'style', default_value='default', choices=['default', 'advanced'],
-            description='Without pedals: both triggers (default) or joystick buttons (advanced).',
+            description='Default: both triggers start/stop teleop. Advanced: joystick buttons.',
         ),
         DeclareLaunchArgument(
             'description_file',
@@ -86,16 +71,16 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'trigger_left_neutral_position',
-            default_value=str(trigger_config['left_neutral_position']),
+            default_value='',
             description=(
-                'Left trigger return position in radians, in the current joint coordinates.'
+                'Left trigger return position in radians. Empty uses the controller YAML.'
             ),
         ),
         DeclareLaunchArgument(
             'trigger_right_neutral_position',
-            default_value=str(trigger_config['right_neutral_position']),
+            default_value='',
             description=(
-                'Right trigger return position in radians, in the current joint coordinates.'
+                'Right trigger return position in radians. Empty uses the controller YAML.'
             ),
         ),
     ]
@@ -103,14 +88,13 @@ def generate_launch_description():
     description_file = LaunchConfiguration('description_file')
     use_mock_hardware = LaunchConfiguration('use_mock_hardware')
 
-    robot_controllers = str(controller_config_path)
     leader_input = ParameterFile(LaunchConfiguration('leader_input_file'), allow_substs=True)
 
     # ros2_control Node
     control_node = Node(
         package='controller_manager',
         executable='ros2_control_node',
-        parameters=[robot_controllers, leader_input],
+        parameters=[controller_config_path, leader_input],
         output='both',
     )
 
@@ -134,8 +118,7 @@ def generate_launch_description():
         arguments=[
             '--controller-ros-args',
             ['-r /leader/joystick_controller_right/joystick_mode:=/reference/joystick/mode',
-             ' -p style:=', IfElseSubstitution(pedal, 'advanced', LaunchConfiguration('style')),
-             ' -p pedal:=', pedal],
+             ' -p style:=', LaunchConfiguration('style')],
             'joint_trajectory_command_broadcaster',
             'trigger_position_controller',
             'joystick_controller',
@@ -145,29 +128,43 @@ def generate_launch_description():
     )
 
     # Set the return target once after successful controller activation.
-    trigger_position_command = ExecuteProcess(
-        name='trigger_position_command',
-        cmd=[
-            'ros2', 'topic', 'pub', '--once', '-w', '1',
-            '/leader/trigger_position_controller/commands',
-            'std_msgs/msg/Float64MultiArray',
-            ['{data: [', LaunchConfiguration('trigger_left_neutral_position'), ', ',
-             LaunchConfiguration('trigger_right_neutral_position'), ']}'],
-        ],
-        output='screen',
-    )
+    def register_trigger_target(context):
+        # Resolve values before the enclosing launch scope ends.
+        config_path = controller_config_path.perform(context)
+        with open(config_path, encoding='utf-8') as config_file:
+            controller_config = yaml.safe_load(config_file)
+        trigger_config = controller_config['/**']['trigger_position_controller']['ros__parameters']
+        targets = []
+        for side in ('left', 'right'):
+            key = f'{side}_neutral_position'
+            value = trigger_config.get(key) if isinstance(trigger_config, dict) else None
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError(f'{config_path}: {key} must be a finite angle in radians')
+            override = LaunchConfiguration(f'trigger_{key}').perform(context)
+            target = float(override) if override else value
+            if not math.isfinite(target):
+                raise ValueError(f'trigger_{key} must be a finite angle in radians')
+            targets.append(target)
 
-    def set_trigger_target_after_spawn(event, _context):
-        if event.returncode != 0:
-            return [LogInfo(msg='A2 controller activation failed; trigger target was not sent.')]
-        return [trigger_position_command]
+        def set_trigger_target_after_spawn(event, _context):
+            if event.returncode != 0:
+                return [LogInfo(
+                    msg='A2 controller activation failed; trigger target was not sent.',
+                )]
+            return [ExecuteProcess(
+                name='trigger_position_command',
+                cmd=[
+                    'ros2', 'topic', 'pub', '--once', '-w', '1',
+                    '/leader/trigger_position_controller/commands',
+                    'std_msgs/msg/Float64MultiArray', f'{{data: {targets}}}',
+                ],
+                output='screen',
+            )]
 
-    trigger_target_handler = RegisterEventHandler(
-        OnProcessExit(
+        return [RegisterEventHandler(OnProcessExit(
             target_action=robot_controller_spawner,
             on_exit=set_trigger_target_after_spawn,
-        )
-    )
+        ))]
 
     robot_state_publisher_node = Node(
         package='robot_state_publisher',
@@ -180,12 +177,7 @@ def generate_launch_description():
     leader_with_namespace = GroupAction(
         actions=[
             PushRosNamespace('leader'),
-            Node(
-                package='ffw_bringup', executable='foot_switch', output='screen',
-                condition=IfCondition(pedal),
-                parameters=[{'device': LaunchConfiguration('pedal_device')}],
-            ),
-            trigger_target_handler,
+            OpaqueFunction(function=register_trigger_target),
             control_node,
             robot_controller_spawner,
             robot_state_publisher_node,
