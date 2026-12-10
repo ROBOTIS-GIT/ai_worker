@@ -59,7 +59,8 @@ def generate_launch_description():
         get_package_share_directory('ffw_bringup'))
 
     workspace_share_dir = str(Path(ffw_description_path).parent.resolve())
-    robotis_hand_parent_dir = '/root/ros2_ws/src/robotis_hand'
+    robotis_hand_share_dir = str(
+        Path(get_package_share_directory('robotis_hand_description')).parent)
 
     # Set gazebo sim resource path
     gazebo_resource_path = SetEnvironmentVariable(
@@ -67,7 +68,7 @@ def generate_launch_description():
         value=[
             os.path.join(ffw_bringup_path, 'worlds'), ':',
             workspace_share_dir, ':',
-            robotis_hand_parent_dir, ':',
+            robotis_hand_share_dir, ':',
             '/opt/ros/jazzy/share'
         ]
     )

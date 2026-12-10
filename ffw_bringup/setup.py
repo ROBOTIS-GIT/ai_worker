@@ -65,6 +65,7 @@ setup(
     entry_points={
         'console_scripts': [
             'joint_trajectory_executor = ffw_bringup.joint_trajectory_executor:main',
+            'foot_switch = ffw_bringup.foot_switch:main',
             'head_eef_tracker = ffw_bringup.head_eef_tracker:main',
         ],
     },

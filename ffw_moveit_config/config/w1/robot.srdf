@@ -39,7 +39,10 @@
     <joint name="lift_joint" value="0" />
   </group_state>
   <disable_collisions link1="arm_base_link" link2="arm_l_link1" reason="Adjacent" />
+  <!-- CAD clearance to link2 is at least 3.5 mm throughout both shoulder ranges. -->
+  <disable_collisions link1="arm_base_link" link2="arm_l_link2" reason="Never" />
   <disable_collisions link1="arm_base_link" link2="arm_r_link1" reason="Adjacent" />
+  <disable_collisions link1="arm_base_link" link2="arm_r_link2" reason="Never" />
   <disable_collisions link1="arm_base_link" link2="base_link" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="head_link1" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="lift_link" reason="Adjacent" />

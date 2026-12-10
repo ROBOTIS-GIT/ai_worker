@@ -14,8 +14,8 @@
 
   <xacro:include filename="$(find ffw_description)/urdf/common/follower/ffw_follower_body.xacro" />
 
-  <xacro:include filename="$(find ffw_description)/urdf/common/hx5_d20/hx5_d20_left.urdf.xacro" />
-  <xacro:include filename="$(find ffw_description)/urdf/common/hx5_d20/hx5_d20_right.urdf.xacro" />
+  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand)/hx5_d20_left.urdf.xacro" />
+  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand)/hx5_d20_right.urdf.xacro" />
 
   <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/ffw_sh5_follower.ros2_control.xacro" />
   <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/ffw_sh5_base.ros2_control.xacro" />
@@ -129,13 +129,21 @@
     <origin xyz="-0.0199 0 1.4316" rpy="0 0 0" />
   </xacro:ffw_follower_body>
 
-  <xacro:hx5_d20_left prefix="$(arg prefix)" parent="$(arg prefix)arm_l_link7" include_palm_frame="false" use_sim="$(arg use_sim)">
+  <joint name="$(arg prefix)hx5_d20_left_joint" type="fixed">
+    <parent link="$(arg prefix)arm_l_link7"/>
+    <child link="$(arg prefix)hx5_d20_left_base"/>
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 1.5708"/>
-  </xacro:hx5_d20_left>
+  </joint>
 
-  <xacro:hx5_d20_right prefix="$(arg prefix)" parent="$(arg prefix)arm_r_link7" include_palm_frame="false" use_sim="$(arg use_sim)">
+  <xacro:hx5_d20_left prefix="$(arg prefix)" />
+
+  <joint name="$(arg prefix)hx5_d20_right_joint" type="fixed">
+    <parent link="$(arg prefix)arm_r_link7"/>
+    <child link="$(arg prefix)hx5_d20_right_base"/>
     <origin xyz="0 0 -0.078" rpy="0 3.14159265359 -1.5708"/>
-  </xacro:hx5_d20_right>
+  </joint>
+
+  <xacro:hx5_d20_right prefix="$(arg prefix)" />
 
   <joint name="$(arg prefix)left_wheel_steer" type="revolute">
       <parent link="$(arg prefix)base_link"/>
@@ -327,10 +335,12 @@
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>
 
-  <xacro:ffw_sh5_sensor_system
-    use_sim="$(arg use_sim)"
-    use_mock_hardware="$(arg use_mock_hardware)"
-    mock_sensor_commands="$(arg mock_sensor_commands)"/>
+  <xacro:unless value="$(arg use_sim)">
+    <xacro:ffw_sh5_sensor_system
+      use_sim="$(arg use_sim)"
+      use_mock_hardware="$(arg use_mock_hardware)"
+      mock_sensor_commands="$(arg mock_sensor_commands)"/>
+  </xacro:unless>
 
   <gazebo>
       <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
