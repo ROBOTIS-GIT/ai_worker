@@ -673,7 +673,7 @@
     <child link="head_link1"/>
     <origin rpy="0 0 0" xyz="0.102729 0 0.116803"/>
     <axis xyz="0 1 0"/>
-    <limit effort="1000" lower="-0.2317" upper="0.6951" velocity="4.8"/>
+    <limit effort="1000" lower="-0.5230874486690036" upper="1.0461748973380072" velocity="4.8"/>
     <dynamics damping="0.1"/>
   </joint>
   <link name="head_link1">
@@ -2212,8 +2212,8 @@
       <param name="Return Delay Time">0</param>
       <param name="Profile Velocity">100</param>
       <param name="Profile Acceleration">50</param>
-      <param name="Max Position Limit">2500</param>
-      <param name="Min Position Limit">1896</param>
+      <param name="Max Position Limit">2730</param>
+      <param name="Min Position Limit">1707</param>
       <param name="Position P Gain">1600</param>
       <param name="Position I Gain">400</param>
       <param name="Position D Gain">400</param>

@@ -43,7 +43,7 @@
          <child link="${prefix}head_link1" />
          <origin xyz="0.102729 0 0.116803" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="-0.2317" upper="0.6951" />
+         <limit velocity="4.8" effort="1000" lower="-0.5230874486690036" upper="1.0461748973380072" />
          <dynamics damping="0.1" />
       </joint>
       <link name="${prefix}head_link1">
