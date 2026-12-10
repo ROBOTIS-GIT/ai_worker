@@ -33,7 +33,6 @@
   <exec_depend>gz_ros2_control</exec_depend>
   <exec_depend>image_transport_plugins</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
-  <exec_depend>robotis_hand_bringup</exec_depend>
   <exec_depend>robotis_interfaces</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>ros2_control</exec_depend>
