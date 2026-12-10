@@ -315,13 +315,13 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
           std::chrono::milliseconds(20),
           std::bind(&LeaderJointTrajectoryCommandBroadcaster::process_default_trigger, this));
       }
-      auto command_qos = rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local();
+      const auto status_qos = rclcpp::QoS(1).reliable().transient_local();
       control_command_publisher_ =
         get_node()->create_publisher<robotis_interfaces::msg::ControlModeCommand>(
-        params_.control_command_topic, command_qos);
+        params_.control_command_topic, rclcpp::QoS(10).reliable());
       command_source_state_subscriber_ =
         get_node()->create_subscription<std_msgs::msg::String>(
-        params_.command_source_state_topic, command_qos,
+        params_.command_source_state_topic, status_qos,
         std::bind(
           &LeaderJointTrajectoryCommandBroadcaster::command_source_state_callback,
           this, std::placeholders::_1));
@@ -344,7 +344,7 @@ controller_interface::CallbackReturn LeaderJointTrajectoryCommandBroadcaster::on
       });
       control_status_subscriber_ =
         get_node()->create_subscription<robotis_interfaces::msg::ControlModeStatus>(
-        params_.control_status_topic, command_qos,
+        params_.control_status_topic, status_qos,
         std::bind(
           &LeaderJointTrajectoryCommandBroadcaster::control_status_callback,
           this, std::placeholders::_1));
