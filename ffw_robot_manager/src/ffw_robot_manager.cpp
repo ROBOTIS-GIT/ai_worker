@@ -65,7 +65,7 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   gpio_names_.clear();
   gpio_interface_indices_.clear();
   torque_disabled_ = false;
-  led_error_set_ = false;
+  led_error_set_.store(false, std::memory_order_relaxed);
 
   // Create service client for Dynamixel torque control
   torque_client_ =
@@ -216,7 +216,7 @@ controller_interface::return_type FfwRobotManager::update(
         disable_all_torque();
       }
 
-      // Set LED to error state if not already set and parameter is enabled
+      // Latch hardware errors for LED callbacks when enabled.
       if (params_.set_led_error_on_error) {
         set_led_error_state();
       }
@@ -248,16 +248,8 @@ void FfwRobotManager::disable_all_torque()
 
 void FfwRobotManager::set_led_error_state()
 {
-  const std::lock_guard<std::mutex> lock(led_mutex_);
-  if (led_error_set_) {return;}
-  RCLCPP_WARN_STREAM(get_node()->get_logger(), "Setting LED to error state (red color).");
-
-  // Latch hardware errors even if the LED service is not ready; the timer retries.
-  led_error_set_ = true;
-  last_mode_led_.clear();
-  if (led_client_->service_is_ready()) {
-    set_led_color(255, 0, 0, LedMode::RGB_BLINK);
-  }
+  // Only the flag is shared; LED callbacks own the output and its cached state.
+  led_error_set_.store(true, std::memory_order_relaxed);
 }
 
 void FfwRobotManager::reset_led_state()
@@ -273,7 +265,8 @@ void FfwRobotManager::update_mode_led()
 {
   const std::lock_guard<std::mutex> lock(led_mutex_);
   using Status = robotis_interfaces::msg::ControlModeStatus;
-  const bool error = led_error_set_ || control_state_ == Status::STATE_ERROR ||
+  const bool error = led_error_set_.load(std::memory_order_relaxed) ||
+    control_state_ == Status::STATE_ERROR ||
     (dxl_state_watchdog_ && dxl_state_watchdog_->is_timed_out());
   const bool teleop = control_source_ == Status::CONTROL_SOURCE_TELEOP;
   const std::string mode = error ? "error" : control_source_;
@@ -339,8 +332,14 @@ bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
     request->item_name = led_items[i];
     request->item_data = values[i];
 
-    // Send request asynchronously - don't wait for response
-    led_client_->async_send_request(request);
+    // Keep the response callback independent of the controller's lifetime.
+    led_client_->async_send_request(request,
+      [logger = get_node()->get_logger(), item_name = request->item_name](
+        rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>::SharedFuture future) {
+        if (!future.get()->result) {
+          RCLCPP_WARN(logger, "LED write rejected for item '%s' (result=false)", item_name.c_str());
+        }
+      });
   }
 
   return true;

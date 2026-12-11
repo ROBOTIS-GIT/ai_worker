@@ -19,6 +19,7 @@
 
 
 #include <algorithm>
+#include <atomic>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -140,8 +141,8 @@ protected:
   // Track if torque has been disabled due to errors
   bool torque_disabled_ = false;
 
-  // Track if LED has been set to error state
-  bool led_error_set_ = false;
+  // Hardware error latched by the control loop and read by LED callbacks.
+  std::atomic<bool> led_error_set_{false};
 
   // Parameter listener and parameters
   std::shared_ptr<ParamListener> param_listener_;
@@ -162,7 +163,7 @@ protected:
   // Disable torque for all Dynamixels
   void disable_all_torque();
 
-  // Set LED to error state (red color)
+  // Latch a hardware error for the LED timer without blocking the control loop.
   void set_led_error_state();
 
   // Reset LED to normal state
