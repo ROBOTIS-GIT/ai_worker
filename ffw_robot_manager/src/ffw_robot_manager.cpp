@@ -65,7 +65,7 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   gpio_names_.clear();
   gpio_interface_indices_.clear();
   torque_disabled_ = false;
-  led_error_set_ = false;
+  led_error_set_.store(false, std::memory_order_relaxed);
 
   // Create service client for Dynamixel torque control
   torque_client_ =
@@ -76,11 +76,34 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   led_client_ =
     get_node()->create_client<dynamixel_interfaces::srv::SetDataToDxl>("ffw_sensor/set_dxl_data");
 
-  // Initialize LED to normal state
+  using Status = robotis_interfaces::msg::ControlModeStatus;
+  control_source_ = Status::CONTROL_SOURCE_STARTING;
+  control_state_ = Status::STATE_HOLDING;
+  joystick_mode_ = "arm_control";
+  active_arms_ = Status::ARMS_NONE;
+  last_mode_led_.clear();
   reset_led_state();
+
+  const auto mode_qos = rclcpp::QoS(1).reliable().transient_local();
+  joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
+    "/reference/joystick/mode", mode_qos, [this](const std_msgs::msg::String & msg) {
+      joystick_mode_ = msg.data;
+      update_mode_led();
+    });
+  control_status_sub_ = get_node()->create_subscription<Status>(
+    "/control/status", mode_qos, [this](const Status & msg) {
+      control_source_ = msg.control_source;
+      active_arms_ = msg.active_arms;
+      control_state_ = msg.state;
+      update_mode_led();
+    });
 
   // Setup topic watchdogs
   setup_watchdogs();
+  // Retry when the LED service starts late and restore the mode after watchdog recovery.
+  // This timer and the status/watchdog subscriptions share the default callback group.
+  led_timer_ = get_node()->create_wall_timer(
+    std::chrono::milliseconds(100), [this]() {update_mode_led();});
 
   // Setup battery monitoring
   setup_battery_monitoring();
@@ -193,8 +216,8 @@ controller_interface::return_type FfwRobotManager::update(
         disable_all_torque();
       }
 
-      // Set LED to error state if not already set and parameter is enabled
-      if (!led_error_set_ && params_.set_led_error_on_error) {
+      // Latch hardware errors for LED callbacks when enabled.
+      if (params_.set_led_error_on_error) {
         set_led_error_state();
       }
     }
@@ -225,26 +248,57 @@ void FfwRobotManager::disable_all_torque()
 
 void FfwRobotManager::set_led_error_state()
 {
-  RCLCPP_WARN_STREAM(get_node()->get_logger(), "Setting LED to error state (red color).");
-
-  // Set all LED colors to red (255) and mode to RGB_BLINK
-  LedValues led_values(255, 0, 0, 255, 0, 0, LedMode::RGB_BLINK, LedMode::RGB_BLINK);
-
-  if (set_led_values(led_values)) {
-    led_error_set_ = true;
-  }
+  // Only the flag is shared; LED callbacks own the output and its cached state.
+  led_error_set_.store(true, std::memory_order_relaxed);
 }
 
 void FfwRobotManager::reset_led_state()
 {
-  RCLCPP_INFO_STREAM(get_node()->get_logger(), "Resetting LED to normal state.");
-
-  // Reset LED colors to normal (blue) and mode to RGB_BREATHE
-  LedValues led_values(0, 255, 255, 0, 255, 255, LedMode::RGB_BREATHE, LedMode::RGB_BREATHE);
-
-  if (set_led_values(led_values)) {
-    led_error_set_ = false;
+  RCLCPP_INFO_STREAM(get_node()->get_logger(), "Initializing LED to starting state.");
+  // Cyan is reserved for a confirmed model_action source.
+  if (led_client_->service_is_ready()) {
+    set_led_color(0, 0, 255, LedMode::RGB_BREATHE);
   }
+}
+
+void FfwRobotManager::update_mode_led()
+{
+  const std::lock_guard<std::mutex> lock(led_mutex_);
+  using Status = robotis_interfaces::msg::ControlModeStatus;
+  const bool error = led_error_set_.load(std::memory_order_relaxed) ||
+    control_state_ == Status::STATE_ERROR ||
+    (dxl_state_watchdog_ && dxl_state_watchdog_->is_timed_out());
+  const bool teleop = control_source_ == Status::CONTROL_SOURCE_TELEOP;
+  const std::string mode = error ? "error" : control_source_;
+  const std::string led_state = mode + (!error && teleop ?
+    ":" + joystick_mode_ + ":" + active_arms_ : "");
+  if (led_state == last_mode_led_ || !led_client_->service_is_ready()) {
+    return;
+  }
+  bool sent = false;
+  if (error) {
+    sent = set_led_color(255, 0, 0, LedMode::RGB_BLINK);
+  } else if (mode == Status::CONTROL_SOURCE_STARTING) {
+    sent = set_led_color(0, 0, 255, LedMode::RGB_BREATHE);
+  } else if (mode == Status::CONTROL_SOURCE_SWITCHING) {
+    sent = set_led_color(128, 0, 255, LedMode::RGB_BLINK);
+  } else if (mode == Status::CONTROL_SOURCE_MODEL_ACTION) {
+    sent = set_led_color(0, 255, 255, LedMode::RGB_BREATHE);
+  } else if (teleop) {
+    // The joystick publishes arm_control for the non-swerve (head control) mode.
+    const uint32_t blue = joystick_mode_ == "swerve" ? 0 : 255;
+    const bool left_active = active_arms_ == Status::ARMS_LEFT || active_arms_ == Status::ARMS_BOTH;
+    const bool right_active = active_arms_ == Status::ARMS_RIGHT ||
+      active_arms_ == Status::ARMS_BOTH;
+    sent = set_led_values(
+      255, 255, blue, 255, 255, blue,
+      left_active ? LedMode::RGB : LedMode::RGB_BREATHE,
+      right_active ? LedMode::RGB : LedMode::RGB_BREATHE);
+  } else {
+    // None or an unknown source must never imply that model control is ready.
+    sent = set_led_color(0, 0, 32, LedMode::RGB);
+  }
+  if (sent) {last_mode_led_ = led_state;}
 }
 
 bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
@@ -278,8 +332,14 @@ bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
     request->item_name = led_items[i];
     request->item_data = values[i];
 
-    // Send request asynchronously - don't wait for response
-    led_client_->async_send_request(request);
+    // Keep the response callback independent of the controller's lifetime.
+    led_client_->async_send_request(request,
+      [logger = get_node()->get_logger(), item_name = request->item_name](
+        rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>::SharedFuture future) {
+        if (!future.get()->result) {
+          RCLCPP_WARN(logger, "LED write rejected for item '%s' (result=false)", item_name.c_str());
+        }
+      });
   }
 
   return true;
@@ -346,8 +406,7 @@ void FfwRobotManager::setup_watchdogs()
     "/ffw_follower/dxl_state",
     std::chrono::milliseconds(500),
     [this]() {
-      // Set LED to red (solid) on timeout
-      set_led_color(255, 0, 0, LedMode::RGB_BLINK);
+      update_mode_led();
     }
   );
 }
