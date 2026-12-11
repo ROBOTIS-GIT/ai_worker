@@ -2,6 +2,11 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.4.0 (2026-12-11)
+------------------
+* Show the control source, joystick mode, and active arms on the head LEDs in both default and advanced control styles
+* Contributors: DonggeonKim1012
+
 2.3.8 (2026-12-08)
 ------------------
 * Added HX5-D20 rev3 hand support for BH5 and SH5 bringup, robot descriptions, and Gazebo simulation

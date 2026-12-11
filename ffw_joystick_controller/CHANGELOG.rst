@@ -2,6 +2,11 @@
 Changelog for package ffw_joystick_controller
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.4.0 (2026-12-11)
+------------------
+* Publish the joystick mode on activation and retain the latest mode for subscribers that join later
+* Contributors: DonggeonKim1012
+
 2.3.8 (2026-12-08)
 ------------------
 * None
