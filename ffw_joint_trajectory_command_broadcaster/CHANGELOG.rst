@@ -2,6 +2,14 @@
 Changelog for package ffw_joint_trajectory_command_broadcaster
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.4.0 (2026-12-11)
+------------------
+* None
+
+2.3.8 (2026-12-08)
+------------------
+* None
+
 2.3.7 (2026-12-07)
 ------------------
 * Restored the previous per-arm INIT, preset and teleoperation request handling

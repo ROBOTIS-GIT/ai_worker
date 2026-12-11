@@ -2,6 +2,15 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.4.0 (2026-12-11)
+------------------
+* None
+
+2.3.8 (2026-12-08)
+------------------
+* Added HX5-D20 rev3 hand support for BH5 and SH5 bringup, robot descriptions, and Gazebo simulation
+* Contributors: Hyunwoo Nam
+
 2.3.7 (2026-12-07)
 ------------------
 * Restored the SG2 torso and lift collision geometry used before PR #151
