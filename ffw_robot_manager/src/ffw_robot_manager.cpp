@@ -16,6 +16,7 @@
 
 #include "ffw_robot_manager/ffw_robot_manager.hpp"
 #include <limits>
+#include <thread>
 #include "ffw_robot_manager/topic_watchdog.hpp"
 #include "ffw_robot_manager/robot_type.hpp"
 #include "dynamixel_interfaces/msg/dynamixel_state.hpp"
@@ -154,6 +155,38 @@ controller_interface::CallbackReturn FfwRobotManager::on_deactivate(
   gpio_names_.clear();
   gpio_interface_indices_.clear();
 
+  return controller_interface::CallbackReturn::SUCCESS;
+}
+
+controller_interface::CallbackReturn FfwRobotManager::on_shutdown(
+  const rclcpp_lifecycle::State & /*previous_state*/)
+{
+  const std::lock_guard<std::mutex> lock(led_mutex_);
+  if (!led_client_ || !led_client_->service_is_ready()) {
+    return controller_interface::CallbackReturn::SUCCESS;
+  }
+
+  // The controller executor has stopped, but the sensor still processes requests in read().
+  const auto first = led_requests_.size();
+  set_led_color(0, 255, 255, LedMode::RGB);
+  std::unordered_set<int64_t> pending;
+  for (auto i = first; i < led_requests_.size(); ++i) {
+    pending.insert(led_requests_[i].request_id);
+  }
+  rmw_request_id_t header{};
+  dynamixel_interfaces::srv::SetDataToDxl::Response response;
+  while (!pending.empty() && std::chrono::steady_clock::now() < led_deadline_) {
+    if (!led_client_->take_response(response, header)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+      continue;
+    }
+    if (response.result) {
+      pending.erase(header.sequence_number);
+    }
+  }
+  if (!pending.empty()) {
+    RCLCPP_WARN(get_node()->get_logger(), "Head LED shutdown requests were not all confirmed");
+  }
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
