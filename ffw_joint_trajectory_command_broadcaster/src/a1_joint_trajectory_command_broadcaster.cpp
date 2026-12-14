@@ -60,8 +60,8 @@ struct ScalingRange
 
 // Existing corrected ROS zero is the pivot for every joint. Bounds match the SG2 follower URDF.
 constexpr ScalingRange kJoint6Range{-1.0, -1.57, 1.57};       // Both arms: upward is negative.
-constexpr ScalingRange kLeftJoint7Range{1.0, -1.5804, 1.8201};   // Left: outward is positive.
-constexpr ScalingRange kRightJoint7Range{-1.0, -1.8201, 1.5804};  // Right: outward is negative.
+constexpr ScalingRange kLeftJoint7Range{1.0, -1.8201, 1.5804};   // Left: outward is positive.
+constexpr ScalingRange kRightJoint7Range{-1.0, -1.5804, 1.8201};  // Right: outward is negative.
 
 double scale_position(
   double position, double gain, const ScalingRange & range)

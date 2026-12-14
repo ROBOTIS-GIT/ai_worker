@@ -185,7 +185,7 @@
                     <body name="arm_l_link7" pos="0 0 -0.0885">
                       <inertial pos="0.0255066 0 -0.0553953" quat="0.491136 0.50871 0.50871 0.491136" mass="0.166856"
                         diaginertia="0.000452453 0.000416075 0.0001032"/>
-                      <joint name="arm_l_joint7" pos="0 0 0" axis="1 0 0" range="-1.5804 1.8201"
+                      <joint name="arm_l_joint7" pos="0 0 0" axis="1 0 0" range="-1.8201 1.5804"
                         actuatorfrcrange="-1000 1000" damping="1.5" armature="0.1" frictionloss="0.1"/>
                       <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.2 0.2 0.2 1"
                         mesh="arm_l_link7"/>
@@ -299,7 +299,7 @@
                     <body name="arm_r_link7" pos="0 0 -0.0885">
                       <inertial pos="0.0254684 0.001396 -0.0553953" quat="0.477506 0.494593 0.522446 0.504397"
                         mass="0.166856" diaginertia="0.000452453 0.000416075 0.0001032"/>
-                      <joint name="arm_r_joint7" pos="0 0 0" axis="1 0 0" range="-1.8201 1.5804"
+                      <joint name="arm_r_joint7" pos="0 0 0" axis="1 0 0" range="-1.5804 1.8201"
                         actuatorfrcrange="-1000 1000" damping="1.5" armature="0.1" frictionloss="0.1"/>
                       <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.2 0.2 0.2 1"
                         mesh="arm_r_link7"/>
