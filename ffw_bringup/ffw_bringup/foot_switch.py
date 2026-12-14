@@ -22,8 +22,9 @@ import time
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from robotis_interfaces.srv import SetPreset
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, Empty
 
 
 DEVICE = '/dev/input/by-id/usb-PCsensor_FootSwitch-event-kbd'
@@ -47,7 +48,16 @@ class FootSwitch(Node):
         self.sync_lost = False
         self.next_open = 0.0
         self.next_heartbeat = 0.0
+        # Data Factory only: never generate a leader heartbeat from the pedal timer.
+        qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        self.heartbeat = self.create_publisher(Empty, 'heartbeat', qos)
+        self.create_subscription(
+            Empty, 'foot_switch/leader_heartbeat', self.forward_heartbeat, qos)
         self.create_timer(0.01, self.poll)
+
+    def forward_heartbeat(self, msg):
+        if self.fd is not None and not self.sync_lost:
+            self.heartbeat.publish(msg)
 
     def close(self):
         if self.fd is not None:
@@ -128,7 +138,8 @@ class FootSwitch(Node):
                 self.publish_middle()
         except OSError as error:
             self.close()
-            self.next_open = now + 1.0
+            # Allow the follower watchdog (1 s timeout, 100 ms tick) to trip before reopen.
+            self.next_open = time.monotonic() + 1.25
             self.get_logger().warning(
                 f'Foot switch unavailable ({self.device}): {error}', throttle_duration_sec=5.0)
 

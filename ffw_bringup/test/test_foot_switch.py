@@ -24,10 +24,25 @@ def reader():
     switch.keys = set()
     switch.sync_lost = False
     switch.middle = Mock()
+    switch.heartbeat = Mock()
     switch.preset = Mock()
     switch.get_logger = Mock()
     switch.fd = 5
     return switch
+
+
+def test_only_forward_leader_heartbeat_while_pedal_is_connected_and_synced():
+    switch = reader()
+    message = object()
+    switch.publish_middle()
+    switch.heartbeat.publish.assert_not_called()
+    switch.forward_heartbeat(message)
+    switch.on_event(EV_SYN, SYN_DROPPED, 0)
+    switch.forward_heartbeat(message)
+    switch.sync_lost = False
+    switch.fd = None
+    switch.forward_heartbeat(message)
+    switch.heartbeat.publish.assert_called_once_with(message)
 
 
 def test_side_pedals_send_one_ready_request_per_press_to_the_correct_arm():

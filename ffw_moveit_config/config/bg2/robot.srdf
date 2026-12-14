@@ -44,6 +44,7 @@
   <disable_collisions link1="arm_base_link" link2="base_link" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="head_link1" reason="Adjacent" />
   <disable_collisions link1="arm_base_link" link2="head_link2" reason="Always" />
+  <disable_collisions link1="head_link2" link2="base_link" reason="Lift rail is part of the base; head clears the base over joint range" />
   <disable_collisions link1="arm_l_link1" link2="arm_l_link2" reason="Adjacent" />
   <disable_collisions link1="arm_l_link1" link2="arm_l_link3" reason="Separated over joint range" />
   <disable_collisions link1="arm_l_link1" link2="arm_l_link4" reason="Separated over joint range" />

@@ -19,6 +19,7 @@
   joint_trajectory_command_broadcaster:
     ros__parameters:
       enable_teleoperation: true
+      heartbeat_topic: "/leader/foot_switch/leader_heartbeat"
       slow_start_min_duration: 0.5
       slow_start_max_duration: 2.0
       slow_start_error_for_max_duration: 1.5

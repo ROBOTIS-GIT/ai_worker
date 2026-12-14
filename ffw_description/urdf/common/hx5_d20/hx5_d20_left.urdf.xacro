@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-   <xacro:macro name="hx5_d20_left" params="prefix parent *origin include_palm_frame:=true use_sim:=false">
+   <xacro:macro name="hx5_d20_left" params="prefix parent *origin">
       <xacro:property name="meshes_file_direction" value="package://ffw_description/meshes/common/hx5_d20/hx5_d20_left" />
-      <!-- Keep the neutral pose just inside the DART joint stop in Gazebo. -->
-      <xacro:property name="flexion_lower" value="${-0.002 if use_sim else 0.0}" />
 
       <joint name="${prefix}hx5_d20_left_joint" type="fixed">
          <xacro:insert_block name="origin" />
@@ -21,16 +19,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/left/base_unit.stl" /></geometry>
-           </collision>
-         </xacro:if>
-         <xacro:unless value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/hx5_d20/hx5_d20_left_base.stl" /></geometry>
-           </collision>
-         </xacro:unless>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_base_unit.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="-2.6226269e-03 -1.6836251e-03 6.2283668e-02" />
             <mass value="3.0185182e-01" />
@@ -39,24 +36,22 @@
             izz="2.0124950e-04" />
          </inertial>
       </link>
-      <xacro:if value="${include_palm_frame}">
-         <joint name="${prefix}l_palm" type="fixed">
-            <parent link="${prefix}hx5_d20_left_base" />
-            <child link="end_effector_l_link" />
-            <origin xyz="0.0 0.0 0.054" rpy="0 0 0" />
-         </joint>
-         <link name="end_effector_l_link">
-            <visual>
-               <origin xyz="0 0 0" rpy="0 0 0"/>
-               <geometry>
-               <box size="0.01 0.01 0.01" />
-               </geometry>
-               <material name="red">
-               <color rgba="1.0 0.0 0.0 1"/>
-               </material>
-            </visual>
-         </link>
-      </xacro:if>
+      <joint name="${prefix}l_palm" type="fixed">
+         <parent link="${prefix}hx5_d20_left_base" />
+         <child link="end_effector_l_link" />
+         <origin xyz="0.0 0.0 0.054" rpy="0 0 0" />
+      </joint>
+      <link name="end_effector_l_link">
+         <visual>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+            <box size="0.01 0.01 0.01" />
+            </geometry>
+            <material name="red">
+            <color rgba="1.0 0.0 0.0 1"/>
+            </material>
+         </visual>
+      </link>
       <!-- THUMB -->
       <joint name="${prefix}finger_l_joint1" type="revolute">
          <parent link="${prefix}hx5_d20_left_base" />
@@ -76,11 +71,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/left/thumb_mcp.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_thumb_mcp.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="2.3807543e-02 -1.3864423e-03 -1.7245618e-05" />
             <mass value="4.0868482e-02" />
@@ -107,11 +106,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/left/thumb_mcp2.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_thumb_mcp2.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="3.5667920e-04 -1.3999343e-02 3.5920711e-04" />
             <mass value="1.1760611e-02" />
@@ -138,11 +141,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/left/thumb_ip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_thumb_ip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="1.0146203e-04 -1.1343515e-02 4.0805550e-06" />
             <mass value="3.4689700e-02" />
@@ -169,11 +176,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/left/thumb_tip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_thumb_tip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="-1.7938916e-05 -1.6839136e-02 2.3602399e-04" />
             <mass value="4.3781048e-02" />
@@ -217,11 +228,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_mcp.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_mcp.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="5.193401000e-03 -1.816308100e-05 2.111550700e-02" />
             <mass value="3.880441100e-02" />
@@ -235,7 +250,7 @@
          <child link="${prefix}finger_l_link6" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link6">
@@ -248,11 +263,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_pip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_pip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -266,7 +285,7 @@
          <child link="${prefix}finger_l_link7" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link7">
@@ -279,11 +298,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_dip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_dip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -297,7 +320,7 @@
          <child link="${prefix}finger_l_link8" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link8">
@@ -310,11 +333,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_tip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_tip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="7.102508500e-04 4.723840800e-04 1.809864000e-02" />
             <mass value="1.363720100e-02" />
@@ -358,11 +385,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_mcp.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_mcp.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="5.193401000e-03 -1.816308100e-05 2.111550700e-02" />
             <mass value="3.880441100e-02" />
@@ -376,7 +407,7 @@
          <child link="${prefix}finger_l_link10" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link10">
@@ -389,11 +420,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_pip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_pip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -407,7 +442,7 @@
          <child link="${prefix}finger_l_link11" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link11">
@@ -420,11 +455,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_dip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_dip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -438,7 +477,7 @@
          <child link="${prefix}finger_l_link12" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link12">
@@ -451,11 +490,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_tip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_tip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="7.102508500e-04 4.723840800e-04 1.809864000e-02" />
             <mass value="1.363720100e-02" />
@@ -499,11 +542,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_mcp.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_mcp.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="5.193401000e-03 -1.816308100e-05 2.111550700e-02" />
             <mass value="3.880441100e-02" />
@@ -517,7 +564,7 @@
          <child link="${prefix}finger_l_link14" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link14">
@@ -530,11 +577,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_pip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_pip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -548,7 +599,7 @@
          <child link="${prefix}finger_l_link15" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link15">
@@ -561,11 +612,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_dip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_dip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -579,7 +634,7 @@
          <child link="${prefix}finger_l_link16" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link16">
@@ -592,11 +647,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_tip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_tip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="7.102508500e-04 4.723840800e-04 1.809864000e-02" />
             <mass value="1.363720100e-02" />
@@ -640,11 +699,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_mcp.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_mcp.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="5.193401000e-03 -1.816308100e-05 2.111550700e-02" />
             <mass value="3.880441100e-02" />
@@ -658,7 +721,7 @@
          <child link="${prefix}finger_l_link18" />
          <origin xyz="0.0165 0.0 0.0235" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="2.0" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="2.0" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link18">
@@ -671,11 +734,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_pip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_pip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -689,7 +756,7 @@
          <child link="${prefix}finger_l_link19" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link19">
@@ -702,11 +769,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_dip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_dip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="4.080555000e-06 1.014620300e-04 2.415648500e-02" />
             <mass value="3.468970000e-02" />
@@ -720,7 +791,7 @@
          <child link="${prefix}finger_l_link20" />
          <origin xyz="0.0 0.0 0.0355" rpy="0 0 0" />
          <axis xyz="0 1 0" />
-         <limit velocity="4.8" effort="1000" lower="${flexion_lower}" upper="1.57" />
+         <limit velocity="4.8" effort="1000" lower="0.0" upper="1.57" />
          <dynamics damping="0.05" />
       </joint>
       <link name="${prefix}finger_l_link20">
@@ -733,11 +804,15 @@
                <color rgba="0.2 0.2 0.2 1" />
             </material>
          </visual>
-         <xacro:if value="${use_sim}">
-           <collision>
-             <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/hx5_d20/finger_tip.stl" /></geometry>
-           </collision>
-         </xacro:if>
+         <collision>
+            <origin xyz="0 0 0" rpy="0 0 0" />
+            <geometry>
+               <mesh filename="${meshes_file_direction}/hx5_d20_finger_tip.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="grey">
+               <color rgba="0.2 0.2 0.2 1" />
+            </material>
+         </collision>
          <inertial>
             <origin xyz="7.102508500e-04 4.723840800e-04 1.809864000e-02" />
             <mass value="1.363720100e-02" />
