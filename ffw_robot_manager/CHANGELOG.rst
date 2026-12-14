@@ -2,6 +2,13 @@
 Changelog for package ffw_robot_manager
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.4.0 (2026-12-11)
+------------------
+* Show startup, source changes, and external control on the head LEDs
+* During teleoperation, use white for head control and yellow for base control. Keep the LED on each active arm’s side steady and pulse the other LEDs
+* Blink both LEDs red for control errors, hardware errors, and DYNAMIXEL watchdog timeouts
+* Contributors: DonggeonKim1012
+
 2.3.8 (2026-12-08)
 ------------------
 * None
