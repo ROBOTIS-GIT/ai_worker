@@ -786,6 +786,7 @@ void LeaderJointTrajectoryCommandBroadcaster::cancel_default_start()
     source_client_->remove_pending_request(default_source_request_id_);
   }
   default_source_request_id_ = -1;
+  default_stop_transition_id_ = 0;
   default_start_waiting_ = false;
   default_source_accepted_ = false;
   default_source_transition_seen_ = false;
@@ -833,22 +834,29 @@ void LeaderJointTrajectoryCommandBroadcaster::process_default_trigger()
     return;
   }
   default_request_teleop_ = !leader_action_enabled_rt_.load();
+  default_start_waiting_ = true;
+  default_source_accepted_ = false;
+  // Bound the stop acknowledgement and service response, not pose preparation.
+  default_start_deadline_ = now + std::chrono::seconds(10);
   if (!default_request_teleop_) {
-    auto command = std::make_shared<robotis_interfaces::msg::TeleoperationCommand>();
-    command->target_arm = "both";
-    command->command = robotis_interfaces::msg::TeleoperationCommand::COMMAND_DISABLE;
-    teleoperation_command_callback(command);
+    std::lock_guard<std::mutex> command_lock(teleoperation_mutex_);
+    requested_arms_ = 0;
+    default_stop_transition_id_ = ++transition_id_;
+    publish_control_command_locked(0, 0, kBothArms);
+    return;
   }
+  request_default_source();
+}
+
+void LeaderJointTrajectoryCommandBroadcaster::request_default_source()
+{
   if (!source_client_->service_is_ready()) {
+    cancel_default_start();
     RCLCPP_WARN(get_node()->get_logger(),
       "Both-trigger source change not sent: service '%s' is unavailable; arms remain disabled",
       source_client_->get_service_name());
     return;
   }
-  default_start_waiting_ = true;
-  default_source_accepted_ = false;
-  // Pose preparation has its own timeout in Cyclo; bound only the service response here.
-  default_start_deadline_ = now + std::chrono::seconds(10);
   const auto generation = ++default_start_generation_;
   auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
   request->data = default_request_teleop_;
@@ -1219,6 +1227,25 @@ void LeaderJointTrajectoryCommandBroadcaster::control_status_callback(
     }
     if (preset_state_busy(msg->right_preset_state)) {
       preset_busy_arms_ |= kRightArm;
+    }
+  }
+  // Cyclo acknowledges a pause before the control tick that cancels READY/INIT.
+  if (params_.style == "default") {
+    std::lock_guard<std::mutex> lock(default_start_mutex_);
+    if (default_stop_transition_id_ != 0 && msg->transition_id >= default_stop_transition_id_) {
+      using Status = robotis_interfaces::msg::ControlModeStatus;
+      const bool stopped = msg->state == Status::STATE_HOLDING &&
+        msg->requested_arms == Status::ARMS_NONE && msg->active_arms == Status::ARMS_NONE &&
+        msg->left_preset_state == Status::PRESET_UNUSED &&
+        msg->right_preset_state == Status::PRESET_UNUSED &&
+        msg->left_initial_pose_state == Status::INITIAL_POSE_UNUSED &&
+        msg->right_initial_pose_state == Status::INITIAL_POSE_UNUSED;
+      if (msg->transition_id != default_stop_transition_id_ || msg->state == Status::STATE_ERROR) {
+        cancel_default_start();
+      } else if (stopped) {
+        default_stop_transition_id_ = 0;
+        request_default_source();
+      }
     }
   }
   if (msg->state == robotis_interfaces::msg::ControlModeStatus::STATE_ERROR) {
