@@ -287,7 +287,9 @@ void LeaderJoystickController::handle_tact_switches(
         !both_tact_long_press_triggered_ &&
         !left_tact_long_press_triggered_ && !right_tact_long_press_triggered_)
       {
-        if (!leader_params_.pedal || gesture_pedal_ == PedalPosition::held) {
+        if (leader_action_enabled_.load() &&
+          (!leader_params_.pedal || gesture_pedal_ == PedalPosition::held))
+        {
           std_msgs::msg::String mode_msg;
           current_mode_ = current_mode_ == kHeadControlMode ? kSwerveMode : kHeadControlMode;
           mode_msg.data = current_mode_;
