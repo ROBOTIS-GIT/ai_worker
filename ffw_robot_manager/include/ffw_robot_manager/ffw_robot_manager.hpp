@@ -20,6 +20,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <future>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -128,7 +130,11 @@ protected:
   rclcpp::Client<std_srvs::srv::SetBool>::SharedPtr torque_client_;
 
   // Service client for LED control
-  rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>::SharedPtr led_client_;
+  using LedClient = rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>;
+  LedClient::SharedPtr led_client_;
+  std::vector<LedClient::FutureAndRequestId> led_requests_;
+  std::chrono::steady_clock::time_point led_deadline_;
+  std::string pending_mode_led_;
 
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr joystick_mode_sub_;
   rclcpp::Subscription<robotis_interfaces::msg::ControlModeStatus>::SharedPtr control_status_sub_;
@@ -165,9 +171,6 @@ protected:
 
   // Latch a hardware error for the LED timer without blocking the control loop.
   void set_led_error_state();
-
-  // Reset LED to normal state
-  void reset_led_state();
 
   // Set LED values (internal helper method) - original vector-based version
   bool set_led_values(const std::vector<uint32_t> & values);

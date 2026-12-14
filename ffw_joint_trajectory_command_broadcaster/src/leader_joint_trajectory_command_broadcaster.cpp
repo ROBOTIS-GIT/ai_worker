@@ -1303,6 +1303,8 @@ controller_interface::return_type LeaderJointTrajectoryCommandBroadcaster::updat
     return controller_interface::return_type::OK;
   }
   const auto * follower_snapshot = follower_joint_snapshot_buffer_.readFromRT();
+  // A callback can publish a newer snapshot after the controller cycle started.
+  const auto feedback_check_time = get_node()->now();
 
   double mean_error = 0.0;
   uint8_t requested_arms = 0;
@@ -1327,7 +1329,7 @@ controller_interface::return_type LeaderJointTrajectoryCommandBroadcaster::updat
       return controller_interface::return_type::OK;
     }
 
-    mean_error = calculate_mean_error(*follower_snapshot, time);
+    mean_error = calculate_mean_error(*follower_snapshot, feedback_check_time);
     const bool current_synced = mean_error <= params_.sync_threshold;
     if (first_publish_) {
       joints_synced_ = false;
@@ -1413,7 +1415,8 @@ controller_interface::return_type LeaderJointTrajectoryCommandBroadcaster::updat
           double group_mean_error = 0.0;
           double group_maximum_error = 0.0;
           if (!calculate_group_mean_error(
-              group_name, *follower_snapshot, time, group_mean_error, &group_maximum_error))
+              group_name, *follower_snapshot, feedback_check_time, group_mean_error,
+              &group_maximum_error))
           {
             RCLCPP_WARN_THROTTLE(
               get_node()->get_logger(), *get_node()->get_clock(), 2000,

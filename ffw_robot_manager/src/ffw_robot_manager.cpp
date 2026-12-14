@@ -82,7 +82,8 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   joystick_mode_ = "arm_control";
   active_arms_ = Status::ARMS_NONE;
   last_mode_led_.clear();
-  reset_led_state();
+  led_requests_.clear();
+  update_mode_led();
 
   const auto mode_qos = rclcpp::QoS(1).reliable().transient_local();
   joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
@@ -252,18 +253,39 @@ void FfwRobotManager::set_led_error_state()
   led_error_set_.store(true, std::memory_order_relaxed);
 }
 
-void FfwRobotManager::reset_led_state()
-{
-  RCLCPP_INFO_STREAM(get_node()->get_logger(), "Initializing LED to starting state.");
-  // Cyan is reserved for a confirmed model_action source.
-  if (led_client_->service_is_ready()) {
-    set_led_color(0, 0, 255, LedMode::RGB_BREATHE);
-  }
-}
-
 void FfwRobotManager::update_mode_led()
 {
   const std::lock_guard<std::mutex> lock(led_mutex_);
+  // Finish one RGB/mode batch before sending the latest desired state.
+  if (!led_requests_.empty()) {
+    const auto ready = [](const auto & request) {
+        return request.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+      };
+    if (std::chrono::steady_clock::now() < led_deadline_ &&
+      !std::all_of(led_requests_.begin(), led_requests_.end(), ready))
+    {
+      return;
+    }
+    bool success = true;
+    for (auto & request : led_requests_) {
+      if (!ready(request)) {
+        led_client_->remove_pending_request(request);
+        success = false;
+      } else if (!request.get()->result) {
+        success = false;
+      }
+    }
+    led_requests_.clear();
+    if (success) {
+      last_mode_led_ = pending_mode_led_;
+    } else {
+      // Partial writes can invalidate even the previously confirmed color.
+      last_mode_led_.clear();
+      RCLCPP_WARN_THROTTLE(
+        get_node()->get_logger(), *get_node()->get_clock(), 2000,
+        "LED update rejected or timed out; retrying latest state");
+    }
+  }
   using Status = robotis_interfaces::msg::ControlModeStatus;
   const bool error = led_error_set_.load(std::memory_order_relaxed) ||
     control_state_ == Status::STATE_ERROR ||
@@ -298,7 +320,7 @@ void FfwRobotManager::update_mode_led()
     // None or an unknown source must never imply that model control is ready.
     sent = set_led_color(0, 0, 32, LedMode::RGB);
   }
-  if (sent) {last_mode_led_ = led_state;}
+  if (sent) {pending_mode_led_ = led_state;}
 }
 
 bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
@@ -332,16 +354,9 @@ bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
     request->item_name = led_items[i];
     request->item_data = values[i];
 
-    // Keep the response callback independent of the controller's lifetime.
-    led_client_->async_send_request(request,
-      [logger = get_node()->get_logger(), item_name = request->item_name](
-        rclcpp::Client<dynamixel_interfaces::srv::SetDataToDxl>::SharedFuture future) {
-        if (!future.get()->result) {
-          RCLCPP_WARN(logger, "LED write rejected for item '%s' (result=false)", item_name.c_str());
-        }
-      });
+    led_requests_.push_back(led_client_->async_send_request(request));
   }
-
+  led_deadline_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
   return true;
 }
 
