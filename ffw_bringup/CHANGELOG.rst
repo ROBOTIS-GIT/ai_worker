@@ -2,6 +2,14 @@
 Changelog for package ffw_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Add an A2 Data Factory launch with three-pedal input and leader heartbeat forwarding
+* Add an optional Data Factory camera profile while keeping the default camera settings
+* Configure MoveJ INIT for six followers and adjust SH5 and BH5 READY poses and hand startup tolerances
+* Load Gazebo hand resources from the installed hand description package
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * None

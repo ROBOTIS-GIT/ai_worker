@@ -139,6 +139,7 @@ protected:
   void update_default_trigger_state(const rclcpp::Time & current_time);
   void process_default_trigger();
   // Caller holds default_start_mutex_; all service work stays outside update().
+  void request_default_source();
   void cancel_default_start();
   bool check_arm_trigger_active(uint8_t arm) const;
   void request_final_initial_pose(uint8_t target_arms);
@@ -147,9 +148,8 @@ protected:
   void command_source_state_callback(const std_msgs::msg::String::SharedPtr msg);
   void control_status_callback(
     const robotis_interfaces::msg::ControlModeStatus::SharedPtr msg);
-  void publish_control_command(
-    const std::string & preset_target_arm = "none",
-    const std::string & initial_pose_target_arm = "none");
+  void publish_control_command_locked(
+    uint8_t preset_arms = 0, uint8_t initial_pose_arms = 0, uint8_t pause_arms = 0);
   void set_control_mode_callback(
     const std::shared_ptr<robotis_interfaces::srv::SetControlMode::Request> request,
     std::shared_ptr<robotis_interfaces::srv::SetControlMode::Response> response);
@@ -216,6 +216,7 @@ protected:
     bool counting = false;
     bool triggered = false;
   };
+  double initial_pose_trigger_duration_{};
   TriggerHoldState left_initial_pose_trigger_;
   TriggerHoldState right_initial_pose_trigger_;
   TriggerHoldState default_trigger_;
@@ -230,6 +231,7 @@ protected:
   bool default_request_teleop_ = true;
   bool external_source_ready_ = false;
   int64_t default_source_request_id_ = -1;
+  uint64_t default_stop_transition_id_ = 0;
   uint64_t default_start_generation_ = 0;
   std::chrono::steady_clock::time_point default_start_deadline_{};
 

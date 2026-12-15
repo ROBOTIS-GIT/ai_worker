@@ -69,6 +69,14 @@ cyclo_teleoperation:
           self_collision: true
         initial_pose:
           enabled: false
+          duration: 2.0
+          step_names: [step0]
+          steps:
+            step0:
+              left:
+                positions: [0.75, 0.0, 0.0, -2.3, 0.0, 0.0, 0.0]
+              right:
+                positions: [0.75, 0.0, 0.0, -2.3, 0.0, 0.0, 0.0]
         exit_pose:
           enabled: false
 
@@ -142,9 +150,9 @@ cyclo_teleoperation:
         steps:
           step0:
             left:
-              positions: [0.0, 0.3, 0.0, -1.57, 0.0, 0.0, 0.0]
+              positions: [0.431, 0.304, 0.152, -2.457, -1.261672, 0.140998, -0.456527]
             right:
-              positions: [0.0, -0.3, 0.0, -1.57, 0.0, 0.0, 0.0]
+              positions: [0.431, -0.304, -0.152, -2.457, 1.261672, 0.140998, 0.456527]
         duration: 3.0
         completion_tolerance: 0.1
         timeout: 30.0

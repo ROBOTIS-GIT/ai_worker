@@ -2,6 +2,12 @@
 Changelog for package ffw_joystick_controller
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Support pedal-assisted joystick and recording controls for A2 Data Factory
+* Allow head and base mode switching only during teleoperation
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * Publish the joystick mode on activation and retain the latest mode for subscribers that join later

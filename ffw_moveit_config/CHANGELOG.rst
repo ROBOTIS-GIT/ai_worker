@@ -2,6 +2,12 @@
 Changelog for package ffw_moveit_config
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Update self-collision exclusions for SG2, BG2, W1 and W2
+* Keep Pilz callbacks loaded during MoveIt shutdown on Jazzy
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * None

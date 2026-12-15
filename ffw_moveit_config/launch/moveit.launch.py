@@ -73,6 +73,9 @@ def launch_setup(context):
     clock = {'use_sim_time': ParameterValue(use_sim, value_type=bool)}
     move_group = Node(
         package='moveit_ros_move_group', executable='move_group', output='screen',
+        # Keep Pilz callbacks loaded until the Jazzy executor has finished shutting down.
+        additional_env={'LD_PRELOAD': ' '.join(filter(None, (
+            os.environ.get('LD_PRELOAD'), 'libsequence_capability.so')))},
         parameters=[moveit_config.to_dict(), warehouse, clock, {
             'publish_robot_description_semantic': ParameterValue(
                 LaunchConfiguration('publish_robot_description_semantic'), value_type=bool),

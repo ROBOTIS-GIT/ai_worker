@@ -3,7 +3,7 @@
 
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:macro name="rh_p12_rn_a" params="prefix parent *origin">
+  <xacro:macro name="rh_p12_rn_a" params="prefix parent *origin use_sim:=false proxy_collisions:=false">
 
     <xacro:property
       name="meshes_file_direction"
@@ -17,12 +17,26 @@
 
     <!-- base -->
     <link name="${prefix}rh_p12_rn_base">
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${meshes_file_direction}/base.stl" scale="0.001 0.001 0.001"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${proxy_collisions}">
+        <xacro:if value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/rh_p12_rn_a/rh_p12_rn_base.stl" /></geometry>
+          </collision>
+        </xacro:if>
+        <xacro:unless value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/rh_p12_rn_a/gripper_base.stl" /></geometry>
+          </collision>
+        </xacro:unless>
+      </xacro:if>
+      <xacro:unless value="${proxy_collisions}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${meshes_file_direction}/base.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
 
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -53,12 +67,21 @@
 
     <!-- rh_p12_rn_r1 -->
     <link name="${prefix}rh_p12_rn_r1">
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${meshes_file_direction}/r1.stl" scale="0.001 0.001 0.001"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${proxy_collisions}">
+        <xacro:if value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/rh_p12_rn_a/rh_p12_rn_r1.stl" /></geometry>
+          </collision>
+        </xacro:if>
+      </xacro:if>
+      <xacro:unless value="${proxy_collisions}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${meshes_file_direction}/r1.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
 
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -90,12 +113,21 @@
 
     <!-- rh_p12_rn_r2 -->
     <link name="${prefix}rh_p12_rn_r2">
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${meshes_file_direction}/r2.stl" scale="0.001 0.001 0.001"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${proxy_collisions}">
+        <xacro:if value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/rh_p12_rn_a/rh_p12_rn_r2.stl" /></geometry>
+          </collision>
+        </xacro:if>
+      </xacro:if>
+      <xacro:unless value="${proxy_collisions}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${meshes_file_direction}/r2.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
 
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -127,12 +159,21 @@
 
     <!-- rh_p12_rn_l1 -->
     <link name="${prefix}rh_p12_rn_l1">
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${meshes_file_direction}/l1.stl" scale="0.001 0.001 0.001"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${proxy_collisions}">
+        <xacro:if value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/rh_p12_rn_a/rh_p12_rn_l1.stl" /></geometry>
+          </collision>
+        </xacro:if>
+      </xacro:if>
+      <xacro:unless value="${proxy_collisions}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${meshes_file_direction}/l1.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
 
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -164,12 +205,21 @@
 
     <!-- rh_p12_rn_l2 -->
     <link name="${prefix}rh_p12_rn_l2">
-      <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="${meshes_file_direction}/l2.stl" scale="0.001 0.001 0.001"/>
-        </geometry>
-      </collision>
+      <xacro:if value="${proxy_collisions}">
+        <xacro:if value="${use_sim}">
+          <collision>
+            <geometry><mesh filename="package://ffw_description/meshes/collision/gazebo/rh_p12_rn_a/rh_p12_rn_l2.stl" /></geometry>
+          </collision>
+        </xacro:if>
+      </xacro:if>
+      <xacro:unless value="${proxy_collisions}">
+        <collision>
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <mesh filename="${meshes_file_direction}/l2.stl" scale="0.001 0.001 0.001"/>
+          </geometry>
+        </collision>
+      </xacro:unless>
 
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
