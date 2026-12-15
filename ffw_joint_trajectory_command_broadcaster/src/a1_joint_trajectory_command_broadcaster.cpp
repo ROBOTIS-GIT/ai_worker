@@ -60,8 +60,9 @@ struct ScalingRange
 
 // Existing corrected ROS zero is the pivot for every joint.
 constexpr ScalingRange kJoint6Range{-1.0, -1.57, 1.57};       // Both arms: upward is negative.
-constexpr ScalingRange kLeftJoint7Range{1.0, -1.5804, 1.8201};   // Left: outward is positive.
-constexpr ScalingRange kRightJoint7Range{-1.0, -1.8201, 1.5804};  // Right: outward is negative.
+constexpr double kJoint7Limit = 1.5804;  // Symmetric W1/W2 wrist limit in radians.
+constexpr ScalingRange kLeftJoint7Range{1.0, -kJoint7Limit, kJoint7Limit};    // Outward is positive.
+constexpr ScalingRange kRightJoint7Range{-1.0, -kJoint7Limit, kJoint7Limit};  // Outward is negative.
 
 double scale_position(
   double position, double gain, const ScalingRange & range)
