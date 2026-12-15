@@ -36,7 +36,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.logging import get_logger
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import EqualsSubstitution, IfElseSubstitution, LaunchConfiguration
 import yaml
 
 # Add realsense2_camera/launch to sys.path using ROS package discovery
@@ -399,22 +399,6 @@ local_parameters = [{'name': 'camera_name1', 'default': 'camera_left',
                      'description': 'camera2 namespace'},
                     {'name': 'camera_namespace3', 'default': 'camera_head',
                      'description': 'camera3 namespace'},
-                    {'name': 'depth_module.depth_profile1', 'default': '640,480,15',
-                     'description': 'depth stream profile for camera1'},
-                    {'name': 'depth_module.depth_profile2', 'default': '640,480,15',
-                     'description': 'depth stream profile for camera2'},
-                    {'name': 'depth_module.color_profile1', 'default': '640,480,15',
-                     'description': 'Depth module color stream profile for d405 camera1'},
-                    {'name': 'depth_module.color_profile2', 'default': '640,480,15',
-                     'description': 'Depth module color stream profile for d405 camera2'},
-                    {'name': 'enable_depth1', 'default': 'false',
-                     'description': 'enable wrist camera 1 depth stream'},
-                    {'name': 'colorizer.enable1', 'default': 'false',
-                     'description': 'enable colorizer filter for camera1'},
-                    {'name': 'enable_depth2', 'default': 'false',
-                     'description': 'enable wrist camera 2 depth stream'},
-                    {'name': 'colorizer.enable2', 'default': 'false',
-                     'description': 'enable colorizer filter for camera2'},
                     ]
 
 
@@ -490,8 +474,23 @@ def generate_launch_description():
     params1 = duplicate_params(rs_launch.configurable_parameters, '1')
     params2 = duplicate_params(rs_launch.configurable_parameters, '2')
     params3 = duplicate_params(rs_launch.configurable_parameters, '3')
+    data_factory = EqualsSubstitution(LaunchConfiguration('camera_profile'), 'data_factory')
+    wrist_defaults = {
+        'depth_module.depth_profile': IfElseSubstitution(data_factory, '640,480,15', '480,270,30'),
+        'depth_module.color_profile': IfElseSubstitution(data_factory, '640,480,15', '424,240,30'),
+        'enable_depth': IfElseSubstitution(data_factory, 'false', 'true'),
+        'colorizer.enable': IfElseSubstitution(data_factory, 'false', 'true'),
+    }
+    for param in params1 + params2:
+        if param['original_name'] in wrist_defaults:
+            param['default'] = wrist_defaults[param['original_name']]
+
     return LaunchDescription(
         [
+            DeclareLaunchArgument(
+                'camera_profile', default_value='default', choices=['default', 'data_factory'],
+                description='Wrist camera settings for normal use or Data Factory.'
+            ),
             DeclareLaunchArgument(
                 'auto_assign_cameras',
                 default_value='false',

@@ -54,6 +54,9 @@ def generate_launch_description():
                               choices=['zed', 'realsense'],
                               description='Head camera type. realsense for w2 (D455 head), '
                                           'zed for sg2/bg2/sh5/bh5.'),
+        DeclareLaunchArgument('camera_profile', default_value='default',
+                              choices=['default', 'data_factory'],
+                              description='Camera settings for normal use or Data Factory.'),
         DeclareLaunchArgument('auto_assign_cameras', default_value='true',
                               choices=['true', 'false'],
                               description='Use automatic assignment or the manual camera YAML.'),
@@ -307,6 +310,7 @@ def generate_launch_description():
                                                             'camera.launch.py'])),
         launch_arguments={
             'head_camera_type': head_camera_type,
+            'camera_profile': LaunchConfiguration('camera_profile'),
             'auto_assign_cameras': auto_assign_cameras,
         }.items(),
         condition=IfCondition(launch_cameras)
