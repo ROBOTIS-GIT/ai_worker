@@ -2,6 +2,11 @@
 Changelog for package ffw_robot_manager
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Confirm head LED updates, retry failed writes and request steady cyan on shutdown
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * Show startup, source changes, and external control on the head LEDs

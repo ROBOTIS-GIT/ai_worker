@@ -2,6 +2,13 @@
 Changelog for package ffw_joint_trajectory_command_broadcaster
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Request a stop before returning to external control in default mode
+* Separate per-arm INIT trigger timing and queue consecutive control requests
+* Check follower feedback freshness after reading the latest state
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * None

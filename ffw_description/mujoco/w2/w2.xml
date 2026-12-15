@@ -143,7 +143,7 @@
                     <geom group="3" density="0" pos="0 0 0" type="mesh" mesh="arm_l_link6" />
                     <body name="arm_l_link7" pos="-0.00025 -0.00145 -0.0775">
                       <inertial pos="5.1094689e-03  0.0000000e-03 -3.2688561e-02" quat="-0.0074229997784051 -0.0074229997784051 0.70706781787484 -0.70706781787484" mass="1.5224775e-01" diaginertia="8.2064446753514e-05 0.00023278235024649 0.00025115258" />
-                      <joint name="arm_l_joint7" axis="1 0 0" damping="1.5" armature="0.1" frictionloss="0.1" type="hinge" range="-1.5804 1.8201" actuatorfrcrange="-1000 1000" />
+                      <joint name="arm_l_joint7" axis="1 0 0" damping="1.5" armature="0.1" frictionloss="0.1" type="hinge" range="-1.5804 1.5804" actuatorfrcrange="-1000 1000" />
                       <geom group="2" density="0" pos="0 0 0" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" type="mesh" mesh="arm_l_link7" />
                       <geom group="3" density="0" pos="0 0 0" type="mesh" mesh="arm_l_link7" />
                       <body name="camera_left_base_link" pos="0.02675 0.0 -0.084575" quat="0.50000000000245 -0.5 0.5 0.49999999999755">
@@ -223,7 +223,7 @@
                     <geom group="3" density="0" pos="0 0 0" type="mesh" mesh="arm_r_link6" />
                     <body name="arm_r_link7" pos="-0.00025 -0.00145 -0.0775">
                       <inertial pos="5.1094689e-03  0.0000000e-03 -3.2688561e-02" quat="-0.0074229997784051 -0.0074229997784051 0.70706781787484 -0.70706781787484" mass="1.5224775e-01" diaginertia="8.2064446753514e-05 0.00023278235024649 0.00025115258" />
-                      <joint name="arm_r_joint7" axis="1 0 0" damping="1.5" armature="0.1" frictionloss="0.1" type="hinge" range="-1.8201 1.5804" actuatorfrcrange="-1000 1000" />
+                      <joint name="arm_r_joint7" axis="1 0 0" damping="1.5" armature="0.1" frictionloss="0.1" type="hinge" range="-1.5804 1.5804" actuatorfrcrange="-1000 1000" />
                       <geom group="2" density="0" pos="0 0 0" contype="0" conaffinity="0" rgba="0.2 0.2 0.2 1" type="mesh" mesh="arm_r_link7" />
                       <geom group="3" density="0" pos="0 0 0" type="mesh" mesh="arm_r_link7" />
                       <body name="camera_right_base_link" pos="0.02675 0.0 -0.08575" quat="0.50000000000245 -0.5 0.5 0.49999999999755">

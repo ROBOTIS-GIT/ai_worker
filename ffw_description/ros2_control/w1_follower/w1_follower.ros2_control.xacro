@@ -6,6 +6,9 @@
         <hardware>
           <plugin>gz_ros2_control/GazeboSimSystem</plugin>
         </hardware>
+        <xacro:include filename="$(find ffw_description)/ros2_control/gazebo_gripper_mimics.xacro"/>
+        <xacro:gazebo_gripper_mimics side="l"/>
+        <xacro:gazebo_gripper_mimics side="r"/>
       </xacro:if>
       <xacro:unless value="$(arg use_sim)">
         <hardware>
@@ -307,7 +310,7 @@
         <param name="Profile Velocity">100</param>
         <param name="Profile Acceleration">50</param>
         <param name="Max Position Limit">152804</param>
-        <param name="Min Position Limit">-175979</param>
+        <param name="Min Position Limit">-152804</param>
       </gpio>
       <gpio name="dxl8">
         <param name="type">dxl</param>
@@ -483,7 +486,7 @@
         <param name="Current Limit">1500</param>
         <param name="Profile Velocity">100</param>
         <param name="Profile Acceleration">50</param>
-        <param name="Max Position Limit">175979</param>
+        <param name="Max Position Limit">152804</param>
         <param name="Min Position Limit">-152804</param>
       </gpio>
       <gpio name="dxl38">
@@ -543,8 +546,8 @@
         <param name="Return Delay Time">0</param>
         <param name="Profile Velocity">100</param>
         <param name="Profile Acceleration">50</param>
-        <param name="Max Position Limit">2560</param>
-        <param name="Min Position Limit">1896</param>
+        <param name="Max Position Limit">2730</param>
+        <param name="Min Position Limit">1707</param>
         <param name="Position P Gain">1600</param>
         <param name="Position I Gain">400</param>
         <param name="Position D Gain">400</param>

@@ -20,14 +20,20 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import (
+    DeclareLaunchArgument, IncludeLaunchDescription, SetLaunchConfiguration, TimerAction,
+)
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.substitutions import EqualsSubstitution, LaunchConfiguration, PythonExpression
 
 
 def generate_launch_description():
-    bringup_launch_dir = os.path.join(get_package_share_directory('ffw_bringup'), 'launch')
+    bringup_dir = get_package_share_directory('ffw_bringup')
+    bringup_launch_dir = os.path.join(bringup_dir, 'launch')
+    config_dir = os.path.join(bringup_dir, 'config', 'common')
+    data_factory = IfCondition(EqualsSubstitution(
+        LaunchConfiguration('camera_profile'), 'data_factory'))
 
     head_camera_type = LaunchConfiguration('head_camera_type')
     auto_assign_cameras = LaunchConfiguration('auto_assign_cameras')
@@ -48,6 +54,7 @@ def generate_launch_description():
             os.path.join(bringup_launch_dir, 'camera_realsense.launch.py')),
         launch_arguments={
             'enable_head_camera': enable_realsense_head,
+            'camera_profile': LaunchConfiguration('camera_profile'),
             'auto_assign_cameras': auto_assign_cameras,
         }.items(),
     )
@@ -66,6 +73,14 @@ def generate_launch_description():
             choices=['true', 'false'],
             description='Assign RealSense camera roles automatically, or load serials from '
                         'ffw_bringup/config/common/rs_serial.yaml.'
+        ),
+        DeclareLaunchArgument(
+            'camera_profile', default_value='default', choices=['default', 'data_factory'],
+            description='Camera stream settings for normal use or Data Factory.'
+        ),
+        SetLaunchConfiguration(
+            'ros_params_override_path', os.path.join(config_dir, 'zedm_data_factory.yaml'),
+            condition=data_factory,
         ),
         camera_zed,
         TimerAction(period=10.0, actions=[camera_realsense]),

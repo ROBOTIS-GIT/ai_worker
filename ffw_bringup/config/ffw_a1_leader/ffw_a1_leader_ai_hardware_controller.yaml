@@ -76,6 +76,8 @@
         - 0.0
         - 0.4
       trigger_threshold: -0.5
+      trigger_duration: 2.0
+      initial_pose_trigger_duration: 2.0
 
   trigger_position_controller:
     ros__parameters:

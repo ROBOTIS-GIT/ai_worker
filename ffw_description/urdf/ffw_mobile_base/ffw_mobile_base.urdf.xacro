@@ -1,7 +1,9 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ffw_mobile_base">
   <xacro:property name="meshes_file_direction" value="package://ffw_description/meshes/$(arg model)" />
-  <xacro:property name="swerve_meshes_dir" value="package://ffw_description/meshes/common/follower/swerve" />
+  <xacro:property name="swerve_meshes_dir" value="package://ffw_description/meshes/common/follower/ffw_swerve" />
+  <xacro:property name="swerve_collision_dir" value="package://ffw_description/meshes/collision/gazebo/ffw" />
+  <xacro:include filename="$(find ffw_description)/urdf/common/follower/swerve_collision.xacro" />
   <xacro:arg name="use_sim" default="false" />
   <xacro:arg name="use_mock_hardware" default="false" />
   <xacro:arg name="mock_sensor_commands" default="false" />
@@ -29,12 +31,17 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/base_mobile_assy.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_base_collision />
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${swerve_meshes_dir}/base_mobile_assy.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
        <!-- Center the base inertia to reduce biased yaw under straight motion -->
        <origin xyz="0 0 0" />
@@ -188,12 +195,17 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/left_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="left_wheel_steer_link" />
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${swerve_meshes_dir}/left_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
        <origin xyz="9.802769300e-03 -5.471240900e-02 -1.376533800e-01" />
        <mass value="7.550951000e-01" />
@@ -257,12 +269,17 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/right_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="right_wheel_steer_link" />
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${swerve_meshes_dir}/right_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
        <origin xyz="9.802728600e-03 5.471240900e-02 -1.376533400e-01" />
        <mass value="7.550951000e-01" />
@@ -326,12 +343,17 @@
         <color rgba="0.75 0.75 0.75 1"/>
       </material>
     </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="${swerve_meshes_dir}/rear_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
-      </geometry>
-    </collision>
+    <xacro:if value="$(arg use_sim)">
+      <xacro:swerve_collision_mesh part="right_wheel_steer_link" />
+    </xacro:if>
+    <xacro:unless value="$(arg use_sim)">
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="${swerve_meshes_dir}/rear_wheel_steer_link.stl" scale="0.001 0.001 0.001" />
+        </geometry>
+      </collision>
+    </xacro:unless>
     <inertial>
        <origin xyz="9.802728600e-03 5.471240900e-02 -1.376533400e-01" />
        <mass value="7.550951000e-01" />

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="gazebo_gripper_mimics" params="side">
+    <joint name="gripper_${side}_joint2">
+      <state_interface name="position"/>
+    </joint>
+    <joint name="gripper_${side}_joint3">
+      <state_interface name="position"/>
+    </joint>
+    <joint name="gripper_${side}_joint4">
+      <state_interface name="position"/>
+    </joint>
+  </xacro:macro>
+</robot>

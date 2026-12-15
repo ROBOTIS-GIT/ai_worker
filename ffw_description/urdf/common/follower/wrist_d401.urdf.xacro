@@ -17,10 +17,8 @@
                </material>
 			</visual>
 			<collision>
-				<origin xyz="0 0 0" rpy="0 0 0"/>
-				<geometry>
-					<mesh filename="file://$(find ffw_description)/meshes/common/follower/wrist_d401_base.stl" scale="0.001 0.001 0.001"/>
-				</geometry>
+			  <origin xyz="-0.001729196 -0.015715683 0" />
+			  <geometry><box size="0.049953 0.037432 0.077001" /></geometry>
 			</collision>
 			<inertial>
 				<mass value="3.6935029e-02" />
