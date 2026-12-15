@@ -2,6 +2,13 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Refine follower collision meshes and Gazebo contact geometry
+* Add Gazebo mimic joint interfaces for two-finger grippers
+* Update W1 and W2 neck pitch limits in the robot and motor descriptions
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * None

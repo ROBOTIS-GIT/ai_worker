@@ -2,6 +2,13 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.0 (2026-12-15)
+------------------
+* Add A2 Data Factory pedal controls and an optional camera profile
+* Improve teleoperation transitions, follower initialization and head LED feedback
+* Update collision models, Gazebo grippers and MoveIt collision checks
+* Contributors: Yeonguk Kim
+
 2.4.0 (2026-12-11)
 ------------------
 * Show the control source, joystick mode, and active arms on the head LEDs in both default and advanced control styles
