@@ -2,6 +2,10 @@
 Changelog for package ffw_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.1 (2026-12-16)
+------------------
+* None
+
 2.5.0 (2026-12-15)
 ------------------
 * Add an A2 Data Factory launch with three-pedal input and leader heartbeat forwarding
