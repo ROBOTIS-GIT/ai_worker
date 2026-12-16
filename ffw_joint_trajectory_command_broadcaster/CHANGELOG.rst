@@ -2,6 +2,10 @@
 Changelog for package ffw_joint_trajectory_command_broadcaster
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.1 (2026-12-16)
+------------------
+* None
+
 2.5.0 (2026-12-15)
 ------------------
 * Request a stop before returning to external control in default mode
