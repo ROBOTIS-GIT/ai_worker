@@ -185,7 +185,9 @@ RUN echo "export C_INCLUDE_PATH=$C_INCLUDE_PATH:/opt/venv/lib/python3.12/site-pa
 RUN mkdir -p /var/run/agent && \
     chmod 777 /var/run/agent
 
-RUN git clone https://github.com/ROBOTIS-GIT/cyclo_manager.git /opt/cyclo_manager
+RUN --mount=type=bind,source=docker/patches,target=/tmp/patches \
+    git clone https://github.com/ROBOTIS-GIT/cyclo_manager.git /opt/cyclo_manager && \
+    git -C /opt/cyclo_manager apply /tmp/patches/avatar-default-a2.patch
 
 ENV PYTHONPATH=/opt/cyclo_manager:${PYTHONPATH}
 

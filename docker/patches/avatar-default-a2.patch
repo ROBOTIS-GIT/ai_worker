@@ -1,0 +1,13 @@
+diff --git a/cyclo_manager/agent/s6_client.py b/cyclo_manager/agent/s6_client.py
+--- a/cyclo_manager/agent/s6_client.py
++++ b/cyclo_manager/agent/s6_client.py
+@@ -266,7 +266,7 @@ def _control_service(name, action, launch_args, robot_type):
+     if action in ('up', 'restart') and name in _ROBOT_TYPE_BY_SERVICE:
+-        # Preserve LG2 behavior for older clients that omit the leader type.
++        # Match the Data Factory avatar_bringup default for clients that omit the leader type.
+         if name == 'avatar_bringup' and robot_type is None:
+-            robot_type = 'lg2'
++            robot_type = 'a2'
+         if not robot_type:
+             allowed = sorted(_ROBOT_TYPE_BY_SERVICE[name])
+             raise ValueError(

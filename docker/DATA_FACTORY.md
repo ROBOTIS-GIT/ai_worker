@@ -6,6 +6,17 @@ Set the image tag in `services.ai_worker.image` on the `data-factory` branch.
 The Docker Hub repository `robotis/ai-worker` is public. Anyone can pull these images.
 Keep site credentials, recordings and private configuration out of the repository and build context.
 
+## Leader bringup
+
+`avatar_bringup` defaults to A2. Both the default and an explicit `a2` selection
+launch `ffw_a2_leader_data_factory_ai.launch.py`. Explicit `a1` and `lg2` selections
+keep their standard launch files.
+
+The Cyclo Manager agent writes `/run/leader_type` before the service starts.
+Both Dockerfiles [patch the agent](patches/avatar-default-a2.patch) so requests
+that omit `robot_type` use the same A2 default as the service script.
+Rebuild the image and recreate the container to apply changes to either component.
+
 ## Set up the first release
 
 1. Create the remote `data-factory` branch at the chosen `main` commit before adding the Data Factory files.

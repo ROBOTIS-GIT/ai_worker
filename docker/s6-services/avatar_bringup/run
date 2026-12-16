@@ -11,8 +11,8 @@ rm -f "/run/${SERVICE_NAME}.pgid"
 COMMON_SCRIPT="/usr/local/lib/s6-services/ros2_service_run.sh"
 LEADER_TYPE_FILE="/run/leader_type"
 
-# Preserve LG2 startup for installations without an explicit leader selection.
-LEADER_TYPE="lg2"
+# Default to the Data Factory leader when no model has been selected.
+LEADER_TYPE="a2"
 if [ -f "${LEADER_TYPE_FILE}" ]; then
     LEADER_TYPE=$(cat "${LEADER_TYPE_FILE}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
 fi
@@ -20,7 +20,7 @@ fi
 case "${LEADER_TYPE}" in
     lg2) ROS2_COMMAND="ros2 launch ffw_bringup ffw_lg2_leader_ai.launch.py" ;;
     a1) ROS2_COMMAND="ros2 launch ffw_bringup ffw_a1_leader_ai.launch.py" ;;
-    a2) ROS2_COMMAND="ros2 launch ffw_bringup ffw_a2_leader_ai.launch.py" ;;
+    a2) ROS2_COMMAND="ros2 launch ffw_bringup ffw_a2_leader_data_factory_ai.launch.py" ;;
     *)
         echo "[${SERVICE_NAME}] Error: ${LEADER_TYPE_FILE} must be 'lg2', 'a1', or 'a2', got: ${LEADER_TYPE}" >&2
         exit 1
