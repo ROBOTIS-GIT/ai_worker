@@ -2,6 +2,10 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.1 (2026-12-16)
+------------------
+* None
+
 2.5.0 (2026-12-15)
 ------------------
 * Refine follower collision meshes and Gazebo contact geometry
