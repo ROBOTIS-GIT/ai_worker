@@ -10,4 +10,4 @@ Changelog for AI Worker Data Factory
 * Preserve the standard launch files for explicitly selected A1 and LG2 leaders
 * Build AMD64 and ARM64 images after each PR merge into data-factory
 * Publish the tag from docker-compose.yml after both builds succeed and leave the official latest tag unchanged
-* Contributors: GyuH13
+* Contributors: Hyungyu Kim
