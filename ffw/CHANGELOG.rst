@@ -2,6 +2,11 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.2 (2026-12-18)
+------------------
+* Add ``ffw_robot_manager`` to enable head LED control on W1 and BG2 rev4 followers
+* Contributors: Hyungyu Kim
+
 2.5.1 (2026-12-16)
 ------------------
 * Include DYNAMIXEL Hardware Interface 1.5.5 in the Docker image to fix a memory leak in Sync Write and Bulk Write
