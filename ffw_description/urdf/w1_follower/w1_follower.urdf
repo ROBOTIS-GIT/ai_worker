@@ -1509,6 +1509,28 @@
       <param name="Feedforward 2nd Gain">30</param>
     </gpio>
   </ros2_control>
+  <ros2_control is_async="true" name="w1_sensor" type="system">
+    <hardware>
+      <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+      <param name="port_name">/dev/ttyUSB1</param>
+      <param name="baud_rate">4000000</param>
+      <param name="error_timeout_ms">500</param>
+      <param name="dynamixel_model_folder">/param/dxl_model</param>
+      <param name="number_of_joints">0</param>
+      <param name="number_of_transmissions">0</param>
+      <param name="disable_torque_at_init">true</param>
+      <param name="dynamixel_state_pub_msg_name">ffw_sensor/dxl_state</param>
+      <param name="get_dynamixel_data_srv_name">ffw_sensor/get_dxl_data</param>
+      <param name="set_dynamixel_data_srv_name">ffw_sensor/set_dxl_data</param>
+      <param name="reboot_dxl_srv_name">ffw_sensor/reboot_dxl</param>
+      <param name="set_dxl_torque_srv_name">ffw_sensor/set_dxl_torque</param>
+    </hardware>
+    <!-- ffw_robot_manager writes RGB and mode through the set_dxl_data service. -->
+    <gpio name="led">
+      <param name="type">controller</param>
+      <param name="ID">91</param>
+    </gpio>
+  </ros2_control>
   <gazebo reference="base_link">
     <kp>1000000.0</kp>
     <kd>100.0</kd>

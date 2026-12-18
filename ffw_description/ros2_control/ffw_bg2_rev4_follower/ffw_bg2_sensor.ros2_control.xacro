@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="ffw_bg2_sensor_system" params="use_sim:=^|false use_mock_hardware:=^|false">
+    <xacro:unless value="${use_sim}">
+      <xacro:unless value="${use_mock_hardware}">
+        <ros2_control name="ffw_bg2_sensor" type="system" is_async="true">
+          <hardware>
+            <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+            <param name="port_name">/dev/ttyUSB1</param>
+            <param name="baud_rate">4000000</param>
+            <param name="error_timeout_ms">500</param>
+            <param name="dynamixel_model_folder">/param/dxl_model</param>
+            <param name="number_of_joints">0</param>
+            <param name="number_of_transmissions">0</param>
+            <param name="disable_torque_at_init">true</param>
+            <param name="dynamixel_state_pub_msg_name">ffw_sensor/dxl_state</param>
+            <param name="get_dynamixel_data_srv_name">ffw_sensor/get_dxl_data</param>
+            <param name="set_dynamixel_data_srv_name">ffw_sensor/set_dxl_data</param>
+            <param name="reboot_dxl_srv_name">ffw_sensor/reboot_dxl</param>
+            <param name="set_dxl_torque_srv_name">ffw_sensor/set_dxl_torque</param>
+          </hardware>
+          <!-- ffw_robot_manager writes RGB and mode through the set_dxl_data service. -->
+          <gpio name="led">
+            <param name="type">controller</param>
+            <param name="ID">91</param>
+          </gpio>
+        </ros2_control>
+      </xacro:unless>
+    </xacro:unless>
+  </xacro:macro>
+</robot>

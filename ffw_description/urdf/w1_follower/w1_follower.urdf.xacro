@@ -14,6 +14,7 @@
   <xacro:include filename="$(find ffw_description)/urdf/common/hx2_d1/hx2_d1.urdf.xacro" />
 
   <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/$(arg ros2_control_type).ros2_control.xacro" />
+  <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/w1_sensor.ros2_control.xacro" />
 
   <xacro:include filename="$(find ffw_description)/gazebo/$(arg model)/w1_follower.gazebo.xacro" />
 
@@ -139,6 +140,10 @@
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>
+
+  <xacro:w1_sensor_system
+    use_sim="$(arg use_sim)"
+    use_mock_hardware="$(arg use_mock_hardware)"/>
 
   <xacro:w1_follower_gazebo />
 

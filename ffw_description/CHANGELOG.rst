@@ -2,6 +2,12 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.2 (2026-12-18)
+------------------
+* Add the head LED controller (DYNAMIXEL ID 91 on ``/dev/ttyUSB1``) to the W1 and BG2 rev4 robot descriptions
+* Move the W1 and BG2 rev4 DYNAMIXEL state topic in smooth mode from ``/dynamixel_hardware_interface/dxl_state`` to ``/ffw_follower/dxl_state``
+* Contributors: Hyungyu Kim
+
 2.5.1 (2026-12-16)
 ------------------
 * None
