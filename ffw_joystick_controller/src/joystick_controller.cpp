@@ -470,7 +470,7 @@ controller_interface::return_type JoystickController::update(
   bool left_tact_switch_pressed = false;
   bool right_tact_switch_pressed = false;
 
-  const double deadzone = sample_joystick_deadzone();
+  const auto deadzones = sample_joystick_deadzones();
   // Process each sensor
   for (size_t sensor_idx = 0; sensor_idx < sensorxel_joy_names_.size(); ++sensor_idx) {
     const auto & sensor_name = sensorxel_joy_names_[sensor_idx];
@@ -479,7 +479,8 @@ controller_interface::return_type JoystickController::update(
     const auto & controlled_joints = sensor_controlled_joints_[sensor_name];
     auto & last_active_positions = sensor_last_active_positions_[sensor_name];
 
-    // Read and normalize sensor values
+    const double deadzone = sensor_name == constants::LEFT_JOYSTICK_NAME ?
+      deadzones.left : deadzones.right;
     std::vector<double> normalized_values = read_and_normalize_sensor_values(sensor_idx, deadzone);
 
     // Update joystick values

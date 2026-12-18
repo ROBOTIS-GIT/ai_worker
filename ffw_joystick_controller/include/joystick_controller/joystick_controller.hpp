@@ -99,7 +99,15 @@ protected:
   void joint_states_callback(const sensor_msgs::msg::JointState::SharedPtr msg);
 
   // Helper methods for better code organization
-  virtual double sample_joystick_deadzone() {return params_.deadzone;}
+  struct JoystickDeadzones
+  {
+    double left;
+    double right;
+  };
+  virtual JoystickDeadzones sample_joystick_deadzones()
+  {
+    return {params_.deadzone, params_.deadzone};
+  }
   double normalize_joystick_value(double raw_adc, bool is_tact_switch, double deadzone) const;
   std::vector<double> read_and_normalize_sensor_values(
     size_t sensor_idx, double deadzone) const;

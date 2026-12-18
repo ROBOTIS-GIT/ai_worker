@@ -65,11 +65,11 @@ controller_interface::CallbackReturn LeaderJoystickController::on_configure(
 
   if (leader_params_.pedal) {
     pedal_buffer_.writeFromNonRT(PedalSample{});
-    pedal_subscription_ = get_node()->create_subscription<std_msgs::msg::Bool>(
-      "foot_switch/middle_pedal", rclcpp::QoS(1),
-      [this](const std_msgs::msg::Bool & msg) {
+    pedal_subscription_ = get_node()->create_subscription<std_msgs::msg::UInt8>(
+      "foot_switch/state", rclcpp::QoS(1),
+      [this](const std_msgs::msg::UInt8 & msg) {
         pedal_buffer_.writeFromNonRT(PedalSample{
-          msg.data ? PedalPosition::held : PedalPosition::released,
+          msg.data < kUnavailable ? msg.data : kUnavailable,
           std::chrono::steady_clock::now()});
       });
   }
@@ -151,17 +151,20 @@ controller_interface::CallbackReturn LeaderJoystickController::on_configure(
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
-double LeaderJoystickController::sample_joystick_deadzone()
+LeaderJoystickController::JoystickDeadzones
+LeaderJoystickController::sample_joystick_deadzones()
 {
   if (!leader_params_.pedal) {
-    return params_.deadzone;
+    return {params_.deadzone, params_.deadzone};
   }
   // Sample once per update so both sticks and the button decoder see the same pedal state.
   const auto & sample = *pedal_buffer_.readFromRT();
   pedal_position_ =
     std::chrono::steady_clock::now() - sample.received <= std::chrono::milliseconds(250) ?
-    sample.position : PedalPosition::unavailable;
-  return pedal_position_ == PedalPosition::held ? 0.6 : 1.0;
+    sample.position : kUnavailable;
+  return {
+    (pedal_position_ & kLeft) ? 0.6 : 1.0,
+    (pedal_position_ & kRight) ? 0.6 : 1.0};
 }
 
 void LeaderJoystickController::publish_teleoperation_toggle(const std::string & target_arm)
@@ -190,11 +193,14 @@ void LeaderJoystickController::toggle_leader_action_output()
 void LeaderJoystickController::handle_arm_button(const std::string & arm, bool long_press)
 {
   if (leader_params_.pedal) {
-    if (gesture_pedal_ == PedalPosition::unavailable) {
+    if (gesture_pedal_ == kUnavailable) {
       return;
     }
-    if (!long_press && gesture_pedal_ == PedalPosition::released) {
+    if (!long_press && gesture_pedal_ == 0) {
       publish_teleoperation_toggle(arm);
+      return;
+    }
+    if (!long_press && !(gesture_pedal_ & kMiddle)) {
       return;
     }
   } else if (long_press) {
@@ -227,7 +233,7 @@ void LeaderJoystickController::handle_tact_switches(
     gesture_pedal_ = pedal_position_;
   } else if (pedal_position_ != gesture_pedal_) {
     // A release or disconnect mid-click must not turn a recording click into arm motion.
-    gesture_pedal_ = PedalPosition::unavailable;
+    gesture_pedal_ = kUnavailable;
   }
 
   const bool individual_long_press_triggered =
@@ -242,7 +248,7 @@ void LeaderJoystickController::handle_tact_switches(
       {
         both_tact_long_press_triggered_ = true;
         const bool source_toggle_enabled = leader_params_.pedal ?
-          gesture_pedal_ != PedalPosition::unavailable : leader_params_.style == "advanced";
+          gesture_pedal_ != kUnavailable : leader_params_.style == "advanced";
         if (source_toggle_enabled) {
           toggle_leader_action_output();
           RCLCPP_INFO(get_node()->get_logger(), "Control source toggle requested");
@@ -288,7 +294,7 @@ void LeaderJoystickController::handle_tact_switches(
         !left_tact_long_press_triggered_ && !right_tact_long_press_triggered_)
       {
         if (leader_action_enabled_.load() &&
-          (!leader_params_.pedal || gesture_pedal_ == PedalPosition::held))
+          (!leader_params_.pedal || (gesture_pedal_ & (kLeft | kRight))))
         {
           std_msgs::msg::String mode_msg;
           current_mode_ = current_mode_ == kHeadControlMode ? kSwerveMode : kHeadControlMode;
@@ -296,7 +302,7 @@ void LeaderJoystickController::handle_tact_switches(
           mode_pub_->publish(mode_msg);
           RCLCPP_INFO(
             get_node()->get_logger(), "Joystick mode: %s", current_mode_.c_str());
-        } else if (gesture_pedal_ == PedalPosition::released) {
+        } else if (gesture_pedal_ == 0) {
           publish_teleoperation_toggle(robotis_interfaces::msg::TeleoperationCommand::TARGET_BOTH);
         }
       }

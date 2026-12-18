@@ -26,7 +26,7 @@
   <ffw_joystick_controller/leader_joystick_controller_parameters.hpp>
 #include "joystick_controller/joystick_controller.hpp"
 #include "robotis_interfaces/msg/teleoperation_command.hpp"
-#include "std_msgs/msg/bool.hpp"
+#include "std_msgs/msg/u_int8.hpp"
 #include "std_msgs/msg/string.hpp"
 #include "std_srvs/srv/trigger.hpp"
 
@@ -51,7 +51,7 @@ protected:
   {
     return !leader_params_.teleoperation_toggle_enabled || leader_action_enabled_.load();
   }
-  double sample_joystick_deadzone() override;
+  JoystickDeadzones sample_joystick_deadzones() override;
   void handle_tact_switches(
     bool left_tact_pressed, bool right_tact_pressed,
     const rclcpp::Time & current_time) override;
@@ -61,16 +61,19 @@ private:
   void toggle_leader_action_output();
   void handle_arm_button(const std::string & arm, bool long_press);
 
-  enum class PedalPosition {unavailable, released, held};
+  static constexpr uint8_t kLeft = 1;
+  static constexpr uint8_t kMiddle = 2;
+  static constexpr uint8_t kRight = 4;
+  static constexpr uint8_t kUnavailable = 8;
   struct PedalSample
   {
-    PedalPosition position{PedalPosition::unavailable};
+    uint8_t position{kUnavailable};
     std::chrono::steady_clock::time_point received{};
   };
   realtime_tools::RealtimeBuffer<PedalSample> pedal_buffer_;
-  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr pedal_subscription_;
-  PedalPosition pedal_position_{PedalPosition::unavailable};
-  PedalPosition gesture_pedal_{PedalPosition::unavailable};
+  rclcpp::Subscription<std_msgs::msg::UInt8>::SharedPtr pedal_subscription_;
+  uint8_t pedal_position_{kUnavailable};
+  uint8_t gesture_pedal_{kUnavailable};
 
   rclcpp::Time both_tact_press_start_time_;
   bool both_tact_long_press_triggered_ = false;
