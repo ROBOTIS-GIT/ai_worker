@@ -24,6 +24,7 @@ from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import EqualsSubstitution, IfElseSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -167,6 +168,9 @@ def generate_launch_description():
             'arm_r_controller',
             'head_controller',
             'lift_controller',
+            # Only rev4 configures ffw_robot_manager. '--' ends option parsing on rev2/3.
+            IfElseSubstitution(EqualsSubstitution(model, 'ffw_bg2_rev4_follower'),
+                               'ffw_robot_manager', '--'),
         ],
         parameters=[robot_description],
     )
