@@ -2,6 +2,11 @@
 Changelog for package ffw_robot_manager
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.2 (2026-12-18)
+------------------
+* Register W1 and BG2 rev4 as fixed-base robots with battery monitoring disabled
+* Contributors: Hyungyu Kim
+
 2.5.1 (2026-12-16)
 ------------------
 * None

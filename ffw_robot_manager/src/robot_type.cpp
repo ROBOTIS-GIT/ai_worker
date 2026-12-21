@@ -159,9 +159,32 @@ std::vector<BatteryInfo> FfwSh5Rev1RobotType::get_battery_configurations() const
   return batteries;
 }
 
+namespace
+{
+
+// Fixed-base followers use the head LEDs without a mobile-base battery.
+class StationaryRobotType final : public RobotType
+{
+public:
+  explicit StationaryRobotType(const std::string & name)
+  : name_(name) {}
+
+  std::string get_type_name() const override {return name_;}
+  bool is_battery_monitoring_enabled() const override {return false;}
+  std::shared_ptr<BatteryModel> get_battery_model() const override {return nullptr;}
+  std::vector<BatteryInfo> get_battery_configurations() const override {return {};}
+
+private:
+  std::string name_;
+};
+
+}  // namespace
+
 std::shared_ptr<RobotType> create_robot_type(const std::string & type_name)
 {
-  if (type_name == "ffw_sg2_rev1") {
+  if (type_name == "w1" || type_name == "ffw_bg2_rev4") {
+    return std::make_shared<StationaryRobotType>(type_name);
+  } else if (type_name == "ffw_sg2_rev1") {
     return std::make_shared<FfwSg2Rev1RobotType>();
   } else if (type_name == "ffw_sh5_rev1") {
     return std::make_shared<FfwSh5Rev1RobotType>();
