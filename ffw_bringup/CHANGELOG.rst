@@ -2,6 +2,11 @@
 Changelog for package ffw_bringup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.2 (2026-12-18)
+------------------
+* Start ``ffw_robot_manager`` with the W1 and BG2 rev4 follower controllers for head LED feedback
+* Contributors: Hyungyu Kim
+
 2.5.1 (2026-12-16)
 ------------------
 * None
