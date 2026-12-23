@@ -1,7 +1,7 @@
 services:
   ai_worker:
     container_name: ai_worker
-    image: robotis/ai-worker:2.3.0
+    image: ${AI_WORKER_IMAGE:-robotis/ai-worker:1f-demo}
     tty: true
     restart: always
     cap_add:
