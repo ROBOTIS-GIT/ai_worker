@@ -239,3 +239,33 @@ ENTRYPOINT ["/init"]
 
 # Install numpy<2 for cyclo_control retargeting
 RUN pip install "numpy<2"
+
+# 1f-demo: the released 2.3.0 image plus the demo changes. As the last stage it is the default
+# target, and BuildKit skips the stages above (use --target ai-worker for the full build).
+FROM robotis/ai-worker:2.3.0 AS demo-1f
+
+# YOLO for the demo. --no-deps keeps the torch, numpy and OpenCV of the base image.
+RUN pip install --no-cache-dir --no-deps --no-build-isolation --index-url https://pypi.org/simple \
+    ultralytics==8.4.191 \
+    ultralytics-thop==2.2.3 \
+    ftfy==6.3.1 \
+    regex==2026.9.29 \
+    git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40
+
+# Motor model files as on the demo robot; no C++ changes since 2.3.0, so no rebuild.
+RUN cd /root/ros2_ws/src/dynamixel_hardware_interface && \
+    git fetch -q origin jazzy && \
+    git merge -q --ff-only 561376033c018b4248917cb65aaacf511193980f
+
+COPY ffw_bringup /root/ros2_ws/src/ai_worker/ffw_bringup
+COPY ffw_description /root/ros2_ws/src/ai_worker/ffw_description
+COPY docker/realsense_future_stamp.patch /tmp/
+
+# No network needed here; Jetson hosts without the iptables raw table cannot use the default bridge.
+RUN --network=none git -C /root/ros2_ws/src/realsense-ros apply /tmp/realsense_future_stamp.patch && \
+    rm /tmp/realsense_future_stamp.patch && \
+    bash -c "source /opt/ros/jazzy/setup.bash && \
+    cd /root/ros2_ws && \
+    MAKEFLAGS=-j4 colcon build --symlink-install \
+    --packages-select realsense2_camera ffw_bringup ffw_description \
+    --cmake-args -DCMAKE_BUILD_TYPE=Release"

@@ -30,6 +30,7 @@ from launch.substitutions import Command
 from launch.substitutions import FindExecutable
 from launch.substitutions import LaunchConfiguration
 from launch.substitutions import PathJoinSubstitution
+from launch.substitutions import PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
@@ -48,7 +49,8 @@ def generate_launch_description():
         DeclareLaunchArgument('port_name', default_value='/dev/follower',
                               description='Port name for hardware connection.'),
         DeclareLaunchArgument('launch_cameras', default_value='true',
-                              description='Whether to launch cameras.'),
+                              description='Whether to launch cameras: true, false, or demo '
+                                          '(wrist D405s only, metric depth aligned to color).'),
         DeclareLaunchArgument('head_camera_type', default_value='zed',
                               choices=['zed', 'realsense'],
                               description='Head camera type. zed for sg2/bg2/sh5/bh5, '
@@ -66,7 +68,7 @@ def generate_launch_description():
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
             'init_position_file',
-            default_value='ffw_sg2_follower_initial_positions.yaml',
+            default_value='ffw_sg2_follower_custom_positions.yaml',
             description='Initial position file.'),
         DeclareLaunchArgument(
             'ros2_control_type',
@@ -289,6 +291,8 @@ def generate_launch_description():
 
     # Camera launch include
     bringup_launch_dir = PathJoinSubstitution([FindPackageShare('ffw_bringup'), 'launch'])
+    cameras_on = PythonExpression(["'", launch_cameras, "'.lower() in ('true', '1')"])
+    cameras_demo = PythonExpression(["'", launch_cameras, "' == 'demo'"])
     camera_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(PathJoinSubstitution([bringup_launch_dir,
                                                             'camera.launch.py'])),
@@ -296,13 +300,29 @@ def generate_launch_description():
             'head_camera_type': head_camera_type,
             'auto_assign_cameras': auto_assign_cameras,
         }.items(),
-        condition=IfCondition(launch_cameras)
+        condition=IfCondition(cameras_on)
+    )
+
+    # demo: wrist D405s only (no head camera), same settings as ffw_vision
+    # wrist_cameras.launch.py: metric depth (colorizer off) plus depth aligned to color.
+    demo_camera_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(PathJoinSubstitution([bringup_launch_dir,
+                                                            'camera_realsense.launch.py'])),
+        launch_arguments={
+            'enable_head_camera': 'false',
+            'auto_assign_cameras': auto_assign_cameras,
+            'colorizer.enable1': 'false',
+            'colorizer.enable2': 'false',
+            'align_depth.enable1': 'true',
+            'align_depth.enable2': 'true',
+        }.items(),
+        condition=IfCondition(cameras_demo)
     )
 
     # Camera timers with conditional delay based on init_position
-    camera_timer_20s = TimerAction(period=20.0, actions=[camera_launch],
+    camera_timer_20s = TimerAction(period=20.0, actions=[camera_launch, demo_camera_launch],
                                    condition=IfCondition(init_position))
-    camera_timer_10s = TimerAction(period=10.0, actions=[camera_launch],
+    camera_timer_10s = TimerAction(period=10.0, actions=[camera_launch, demo_camera_launch],
                                    condition=UnlessCondition(init_position))
 
     # Lidar launch include

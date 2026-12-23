@@ -1,0 +1,22 @@
+diff --git a/realsense2_camera/src/base_realsense_node.cpp b/realsense2_camera/src/base_realsense_node.cpp
+index 84a47ba3..05c6633a 100755
+--- a/realsense2_camera/src/base_realsense_node.cpp
++++ b/realsense2_camera/src/base_realsense_node.cpp
+@@ -753,7 +753,16 @@ rclcpp::Time BaseRealSenseNode::frameSystemTimeSec(rs2::frame frame)
+     }
+     else
+     {
+-        return rclcpp::Time(millisecondsToNanoseconds(timestamp_ms));
++        // librealsense 2.56 can put the global timestamp seconds ahead of the clock (its PR #15360, #15712).
++        int64_t stamp = millisecondsToNanoseconds(timestamp_ms);
++        const int64_t now = _node.now().nanoseconds();
++        if (stamp > now)
++        {
++            RCLCPP_WARN_THROTTLE(_logger, *_node.get_clock(), 1000,
++                "Camera stamp %.3f s ahead of the clock, set to now - 0.035 s", (stamp - now) / 1e9);
++            stamp = now - 35000000;  // usual delay of the wrist D405s
++        }
++        return rclcpp::Time(stamp);
+     }
+ }
+ 
