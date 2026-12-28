@@ -16,6 +16,7 @@
 #
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
+from ffw_bringup.hand_selection import resolve_hand_models
 from ffw_bringup.launch_utils import start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -35,7 +36,6 @@ from launch.substitutions import PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
-from robotis_hand_bringup.launch_utils import resolve_hand_models
 
 
 def generate_launch_description():
@@ -71,6 +71,12 @@ def generate_launch_description():
         DeclareLaunchArgument('hand', default_value='auto',
                               choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
                               description='Detect fingertip revisions or select manually.'),
+        DeclareLaunchArgument('hand_left', default_value=LaunchConfiguration('hand'),
+                              choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Left hand model; defaults to hand.'),
+        DeclareLaunchArgument('hand_right', default_value=LaunchConfiguration('hand'),
+                              choices=['auto', 'hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Right hand model; defaults to hand.'),
         DeclareLaunchArgument('use_head_eef_tracker', default_value='false',
                               description='Whether to launch the head EEF tracker node.'),
         DeclareLaunchArgument(
@@ -90,7 +96,8 @@ def generate_launch_description():
     launch_lidar = LaunchConfiguration('launch_lidar')
     init_position = LaunchConfiguration('init_position')
     model = LaunchConfiguration('model')
-    hand = LaunchConfiguration('hand')
+    hand_left = LaunchConfiguration('hand_left')
+    hand_right = LaunchConfiguration('hand_right')
     use_head_eef_tracker = LaunchConfiguration('use_head_eef_tracker')
     init_position_file = LaunchConfiguration('init_position_file')
     robot_description_content = Command([
@@ -111,7 +118,9 @@ def generate_launch_description():
         ' ',
         'model:=', model,
         ' ',
-        'hand:=', hand,
+        'hand_left:=', hand_left,
+        ' ',
+        'hand_right:=', hand_right,
         ' ',
         'use_head_eef_tracker:=', use_head_eef_tracker,
     ])
@@ -120,8 +129,13 @@ def generate_launch_description():
         FindPackageShare('ffw_bringup'), 'config', model,
         'ffw_sh5_follower_ai_hardware_controller.yaml'
     ])
-    hand_controller_config = PathJoinSubstitution([
-        FindPackageShare('ffw_bringup'), 'config', 'common', [hand, '_controllers.yaml']
+    left_hand_controller_config = PathJoinSubstitution([
+        FindPackageShare('ffw_bringup'), 'config', 'common',
+        [hand_left, '_left_controllers.yaml']
+    ])
+    right_hand_controller_config = PathJoinSubstitution([
+        FindPackageShare('ffw_bringup'), 'config', 'common',
+        [hand_right, '_right_controllers.yaml']
     ])
     rviz_config_file = PathJoinSubstitution([
         FindPackageShare('ffw_description'), 'rviz', 'ffw_sh5.rviz'
@@ -132,7 +146,8 @@ def generate_launch_description():
     control_node = Node(
         package='controller_manager',
         executable='ros2_control_node',
-        parameters=[robot_description, controller_manager_config, hand_controller_config],
+        parameters=[robot_description, controller_manager_config,
+                    left_hand_controller_config, right_hand_controller_config],
         output='both',
         condition=UnlessCondition(use_sim),
     )
@@ -485,8 +500,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         declared_arguments + [
-            OpaqueFunction(function=resolve_hand_models, kwargs={
-                'model_argument': 'hand', 'controllers': (140, 110)}),
+            OpaqueFunction(function=resolve_hand_models),
             *teleoperation_start_handlers,
             control_node,
             robot_state_pub_node,

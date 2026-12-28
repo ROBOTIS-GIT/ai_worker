@@ -32,7 +32,8 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     use_gui = LaunchConfiguration('use_gui')
     model = LaunchConfiguration('model')
-    hand = LaunchConfiguration('hand')
+    hand_left = LaunchConfiguration('hand_left')
+    hand_right = LaunchConfiguration('hand_right')
 
     urdf_file = Command(
         [
@@ -50,7 +51,9 @@ def generate_launch_description():
             'use_mock_hardware:=',
             'False',
             ' ',
-            'hand:=', hand,
+            'hand_left:=', hand_left,
+            ' ',
+            'hand_right:=', hand_right,
         ]
     )
 
@@ -77,7 +80,19 @@ def generate_launch_description():
             'hand',
             default_value='hx5_d20_rev2',
             choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
-            description='Hand model used for both hands.'),
+            description='Default hand model used for both hands.'),
+
+        DeclareLaunchArgument(
+            'hand_left',
+            default_value=LaunchConfiguration('hand'),
+            choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+            description='Left hand model; defaults to hand.'),
+
+        DeclareLaunchArgument(
+            'hand_right',
+            default_value=LaunchConfiguration('hand'),
+            choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+            description='Right hand model; defaults to hand.'),
 
         Node(
             package='robot_state_publisher',
