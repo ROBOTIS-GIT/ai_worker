@@ -2,6 +2,11 @@
 Changelog for package ffw
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.3 (2026-12-28)
+------------------
+* Support mixed HX5-D20 Rev.2 and Rev.3 hands on SH5 and BH5
+* Contributors: Hyunwoo Nam
+
 2.5.2 (2026-12-18)
 ------------------
 * Add ``ffw_robot_manager`` to enable head LED control on W1 and BG2 rev4 followers
