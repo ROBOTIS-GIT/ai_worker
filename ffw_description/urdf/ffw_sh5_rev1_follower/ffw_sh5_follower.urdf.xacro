@@ -326,6 +326,8 @@
     </inertial>
   </link>
 
+  <xacro:ffw_sh5_follower_gazebo prefix="$(arg prefix)" />
+
   <xacro:ffw_sh5_follower_system
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"

@@ -89,6 +89,7 @@
 
   <xacro:hx5_d20_right prefix="$(arg prefix)" />
 
+  <xacro:ffw_bh5_follower_gazebo prefix="$(arg prefix)" />
 
   <xacro:ffw_bh5_follower_system
     use_sim="$(arg use_sim)"
