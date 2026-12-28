@@ -24,6 +24,7 @@
 #include <geometry_msgs/msg/pose_stamped.hpp>
 #include <rclcpp/parameter_client.hpp>
 #include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_broadcaster.hpp>
 #include <tf2_ros/transform_listener.hpp>
 #include "cyclo_teleoperation/core/leader_pose_reference.hpp"
 
@@ -71,7 +72,8 @@ public:
     rclcpp_lifecycle::LifecycleNode::SharedPtr node, const Params & params,
     const std::array<std::string, 2> & raw_topics, std::atomic<bool> & pose_mode_rt)
   : node_(std::move(node)), params_(params), buffer_(node_->get_clock()),
-    listener_(buffer_, node_, false), pose_mode_rt_(pose_mode_rt)
+    listener_(buffer_, node_, false), broadcaster_(node_),
+    pose_mode_rt_(pose_mode_rt)
   {
     for (const double gain : {params_.cartesian_scaling.left_translation_gain,
         params_.cartesian_scaling.right_translation_gain})
@@ -87,13 +89,10 @@ public:
     const auto status_qos = rclcpp::QoS(1).reliable().transient_local();
     const std::array<std::string, 2> state_topics{{
       params_.follower_left_eef_state_topic, params_.follower_right_eef_state_topic}};
-    const std::array<std::string, 2> pose_topics{{
-      params_.left_eef_action_topic, params_.right_eef_action_topic}};
     const std::array<std::string, 2> gripper_topics{{
       params_.left_gripper_action_topic, params_.right_gripper_action_topic}};
     for (size_t i = 0; i < arms_.size(); ++i) {
       auto & arm = arms_[i];
-      arm.pose_publisher = node_->create_publisher<Pose>(pose_topics[i], command_qos);
       arm.gripper_publisher = node_->create_publisher<Trajectory>(gripper_topics[i], command_qos);
       arm.raw_subscription = node_->create_subscription<Trajectory>(raw_topics[i], command_qos,
           [this, i](const Trajectory::SharedPtr message) {
@@ -137,7 +136,7 @@ public:
             const std::string side = i == 0 ? "left" : "right";
             const bool was_active = status_.active_arms == "both" || status_.active_arms == side;
             const bool active = message->active_arms == "both" || message->active_arms == side;
-            if (was_active && !active) {arms_[i].anchored = false; arms_[i].hold_valid = false;}
+            if (was_active && !active) {arms_[i].anchored = false;}
           }
           status_ = *message;
       });
@@ -163,9 +162,7 @@ private:
     Clock::time_point raw_received{}, state_received{};
     Eigen::Affine3d leader_anchor = Eigen::Affine3d::Identity();
     Eigen::Affine3d follower_anchor = Eigen::Affine3d::Identity();
-    Eigen::Affine3d hold = Eigen::Affine3d::Identity();
-    bool anchored = false, hold_valid = false;
-    rclcpp::Publisher<Pose>::SharedPtr pose_publisher;
+    bool anchored = false;
     rclcpp::Publisher<Trajectory>::SharedPtr gripper_publisher;
     rclcpp::Subscription<Pose>::SharedPtr state_subscription;
     rclcpp::Subscription<Trajectory>::SharedPtr raw_subscription;
@@ -173,7 +170,7 @@ private:
 
   void resetAnchors()
   {
-    for (auto & arm : arms_) {arm.anchored = false; arm.hold_valid = false;}
+    for (auto & arm : arms_) {arm.anchored = false;}
   }
 
   void requestMetadata()
@@ -294,21 +291,26 @@ private:
       if (!requested &&
         (preset != Status::PRESET_UNUSED || initial != Status::INITIAL_POSE_UNUSED))
       {
-        arm.anchored = false; arm.hold_valid = false; continue;
+        arm.anchored = false; continue;
       }
       if (!arm.raw || arm.raw->points.empty() ||
         std::chrono::duration<double>(Clock::now() - arm.raw_received).count() > 0.5)
       {
-        arm.anchored = false; arm.hold_valid = false; continue;
+        arm.anchored = false; continue;
       }
       if (!pose_mode_) {
+        publishGripperReference(i);
+        continue;
+      }
+      if (!requested) {
+        arm.anchored = false;
         publishGripperReference(i);
         continue;
       }
       if (!arm.state ||
         std::chrono::duration<double>(Clock::now() - arm.state_received).count() > 0.5)
       {
-        arm.anchored = false; arm.hold_valid = false; continue;
+        arm.anchored = false; continue;
       }
       try {
         auto measured = arm.state;
@@ -353,41 +355,35 @@ private:
           params_.leader_right_model_joints;
         const auto leader = reference_.computePose(arm.raw->joint_names,
           arm.raw->points.front().positions, mapping, eefs_[i]);
-        Eigen::Affine3d goal;
-        if (requested) {
-          if (!arm.anchored) {
-            arm.leader_anchor = leader;
-            arm.follower_anchor = follower;
-            arm.anchored = true;
-            RCLCPP_INFO(node_->get_logger(), "%s relative reference anchored", side.c_str());
-          }
-          const double translation_gain = i == 0 ?
-            params_.cartesian_scaling.left_translation_gain :
-            params_.cartesian_scaling.right_translation_gain;
-          // Scale the anchored translation before publishing /action/*/pose.
-          // The measured FK, orientation delta and paused-arm hold stay unscaled.
-          goal = cyclo_teleoperation::LeaderPoseReference::absoluteGoal(
-            arm.leader_anchor, leader, arm.follower_anchor, base_from_arm, translation_gain);
-          arm.hold = base_from_arm.inverse() * goal;
-          arm.hold_valid = true;
-        } else {
-          if (arm.anchored || !arm.hold_valid) {arm.hold = follower; arm.hold_valid = true;}
-          arm.anchored = false;
-          goal = base_from_arm * arm.hold;
+        if (!arm.anchored) {
+          arm.leader_anchor = leader;
+          arm.follower_anchor = follower;
+          arm.anchored = true;
+          RCLCPP_INFO(node_->get_logger(), "%s relative reference anchored", side.c_str());
         }
-        Pose action;
-        action.header = measured->header;  // Same measured lift sample for reconstruction.
-        action.pose.position.x = goal.translation().x();
-        action.pose.position.y = goal.translation().y();
-        action.pose.position.z = goal.translation().z();
+        const double gain = i == 0 ? params_.cartesian_scaling.left_translation_gain :
+          params_.cartesian_scaling.right_translation_gain;
+        // Cyclo owns the public action after applying the joint-limit recovery.
+        const Eigen::Affine3d goal = base_from_arm.inverse() *
+          cyclo_teleoperation::LeaderPoseReference::absoluteGoal(
+          arm.leader_anchor, leader, arm.follower_anchor, base_from_arm, gain);
+        geometry_msgs::msg::TransformStamped target;
+        target.header.stamp = measured->header.stamp;
+        target.header.frame_id = anchor_frame_.empty() ? base_frame_ : anchor_frame_;
+        target.child_frame_id = "leader_" + side + "_target";
+        target.transform.translation.x = goal.translation().x();
+        target.transform.translation.y = goal.translation().y();
+        target.transform.translation.z = goal.translation().z();
         const Eigen::Quaterniond rotation(goal.linear());
-        action.pose.orientation.x = rotation.x(); action.pose.orientation.y = rotation.y();
-        action.pose.orientation.z = rotation.z(); action.pose.orientation.w = rotation.w();
-        arm.pose_publisher->publish(action);
+        target.transform.rotation.x = rotation.x();
+        target.transform.rotation.y = rotation.y();
+        target.transform.rotation.z = rotation.z();
+        target.transform.rotation.w = rotation.w();
+        broadcaster_.sendTransform(target);
         publishGripperReference(i);
       } catch (const std::exception & error) {
         RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 2000,
-          "Leader %s EEF action paused: %s", side.c_str(), error.what());
+          "Leader %s EEF reference paused: %s", side.c_str(), error.what());
       }
     }
   }
@@ -398,6 +394,7 @@ private:
   std::array<Arm, 2> arms_;
   tf2_ros::Buffer buffer_;
   tf2_ros::TransformListener listener_;
+  tf2_ros::TransformBroadcaster broadcaster_;
   std::atomic<bool> & pose_mode_rt_;
   cyclo_teleoperation::LeaderPoseReference reference_;
   std::shared_ptr<rclcpp::AsyncParametersClient> parameters_;

@@ -132,20 +132,20 @@ leader_joint_trajectory_command_broadcaster:
   leader_pose_reference_enabled: {
     type: bool,
     default_value: false,
-    description: "Generate absolute follower EEF actions in the common leader broadcaster."
+    description: "Generate follower EEF target transforms in the common leader broadcaster."
   }
   cartesian_scaling:
     left_translation_gain:
       type: double
       default_value: 1.0
       read_only: true
-      description: "Scale the left relative FK translation in the published EEF action; rotation stays 1:1."
+      description: "Scale the left relative FK translation in the EEF target transform; rotation stays 1:1."
       validation: {gt<>: [0.0]}
     right_translation_gain:
       type: double
       default_value: 1.0
       read_only: true
-      description: "Scale the right relative FK translation in the published EEF action; rotation stays 1:1."
+      description: "Scale the right relative FK translation in the EEF target transform; rotation stays 1:1."
       validation: {gt<>: [0.0]}
   leader_urdf_path: {type: string, default_value: ""}
   leader_use_follower_reference_model: {
@@ -161,8 +161,6 @@ leader_joint_trajectory_command_broadcaster:
   follower_control_node: {type: string, default_value: "/cyclo_teleoperation"}
   follower_left_eef_state_topic: {type: string, default_value: "/state/left/pose"}
   follower_right_eef_state_topic: {type: string, default_value: "/state/right/pose"}
-  left_eef_action_topic: {type: string, default_value: "/action/left/pose"}
-  right_eef_action_topic: {type: string, default_value: "/action/right/pose"}
   left_gripper_action_topic: {type: string, default_value: "/action/left/gripper"}
   right_gripper_action_topic: {type: string, default_value: "/action/right/gripper"}
   output_topic_suffix: {
