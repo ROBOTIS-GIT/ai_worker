@@ -12,6 +12,9 @@ cyclo_teleoperation:
     follower_srdf_path: "$(find-pkg-share cyclo_motion_controller_models)/models/ai_worker/ffw_sg2_follower_modified.srdf"
     model_action_follower_srdf_path: "$(find-pkg-share cyclo_motion_controller_models)/models/ai_worker/ffw_sg2_follower_default.srdf"
 
+    # Optional input reference geometry, resolved by the leader, never by this node.
+    input_reference_urdf_path: "package://cyclo_motion_controller_models/models/ai_worker/ffw_sg2_follower.urdf"
+
     # 2. Command/state topics and joint/EEF mapping
     follower_joint_states_topic: /joint_states
     right_command_topic: /leader/joint_trajectory_command_broadcaster_right/joint_trajectory

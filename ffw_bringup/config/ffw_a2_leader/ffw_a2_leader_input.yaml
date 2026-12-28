@@ -8,13 +8,9 @@
       left_translation_gain: 1.0
       right_translation_gain: 1.0
     leader_urdf_path: "$(find-pkg-share cyclo_motion_controller_models)/models/ai_worker/leader/ffw_a2_leader.urdf"
-    # Preserve the follower-sized A2 reference geometry on W1/W2.
-    # Set false when supplying a different leader calculation URDF.
     leader_use_follower_reference_model: true
-    # Empty selects the calculation URDF root, independent of its frame name.
+    # Use the follower's arm frame and TCPs for relative motion.
     leader_base_frame: ""
-    # Empty EEF overrides use the follower's configured target-link convention.
-    # For a different leader model, set its own EEF names and joint mappings here.
     leader_left_eef: ""
     leader_right_eef: ""
     # Optional mapping example (one entry per raw arm joint, in raw order):

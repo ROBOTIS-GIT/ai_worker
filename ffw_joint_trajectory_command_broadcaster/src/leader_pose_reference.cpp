@@ -196,7 +196,8 @@ private:
     const auto weak = weak_from_this();
     parameters_->get_parameters({prefix + ".reference_type", prefix + ".pose_anchor_frame",
         "follower_base_frame", "follower_left_eef", "follower_right_eef",
-        "input_reference_urdf_path", "left_gripper_joint", "right_gripper_joint"},
+        "input_reference_urdf_path", "left_gripper_joint", "right_gripper_joint",
+        "follower_urdf_path"},
       [weak, mode, generation](const std::shared_future<std::vector<rclcpp::Parameter>> future) {
         const auto self = weak.lock();
         if (!self) {return;}
@@ -206,7 +207,7 @@ private:
         if (!self->teleop_ || self->status_.active_control_mode != mode) {return;}
         try {
           const auto values = future.get();
-          if (values.size() != 8) {throw std::runtime_error("Incomplete control metadata");}
+          if (values.size() != 9) {throw std::runtime_error("Incomplete control metadata");}
           auto text = [&values](const size_t i) {
             return values[i].get_type() == rclcpp::ParameterType::PARAMETER_STRING ?
                    values[i].as_string() : std::string{};
@@ -222,16 +223,18 @@ private:
             self->params_.leader_right_eef}};
           self->grippers_ = {{text(6), text(7)}};
           if (self->pose_mode_) {
-            const bool follower_model = self->params_.leader_use_follower_reference_model &&
-            !text(5).empty();
-            const auto path = resolveModel(follower_model ? text(5) :
+            const bool follower_model = self->params_.leader_use_follower_reference_model;
+            const auto follower_path = text(5).empty() ? text(8) : text(5);
+            const auto path = resolveModel(follower_model ? follower_path :
                 self->params_.leader_urdf_path);
             // Follower-sized reference models contain lift/base joints that are
             // not raw leader inputs. FK must be relative to their arm frame.
             const auto root = follower_model && self->params_.leader_base_frame.empty() ?
             self->anchor_frame_ : self->params_.leader_base_frame;
             if (path.empty()) {
-              throw std::runtime_error("leader_urdf_path is required for EEF teleop");
+              throw std::runtime_error(follower_model ?
+                "Missing input_reference_urdf_path and follower_urdf_path for EEF teleop" :
+                "leader_urdf_path is required for EEF teleop");
             }
             if (path != self->loaded_model_ || root != self->loaded_root_) {
               self->reference_.configure(path, root);
