@@ -89,11 +89,8 @@ public:
     const auto status_qos = rclcpp::QoS(1).reliable().transient_local();
     const std::array<std::string, 2> state_topics{{
       params_.follower_left_eef_state_topic, params_.follower_right_eef_state_topic}};
-    const std::array<std::string, 2> gripper_topics{{
-      params_.left_gripper_action_topic, params_.right_gripper_action_topic}};
     for (size_t i = 0; i < arms_.size(); ++i) {
       auto & arm = arms_[i];
-      arm.gripper_publisher = node_->create_publisher<Trajectory>(gripper_topics[i], command_qos);
       arm.raw_subscription = node_->create_subscription<Trajectory>(raw_topics[i], command_qos,
           [this, i](const Trajectory::SharedPtr message) {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -163,7 +160,6 @@ private:
     Eigen::Affine3d leader_anchor = Eigen::Affine3d::Identity();
     Eigen::Affine3d follower_anchor = Eigen::Affine3d::Identity();
     bool anchored = false;
-    rclcpp::Publisher<Trajectory>::SharedPtr gripper_publisher;
     rclcpp::Subscription<Pose>::SharedPtr state_subscription;
     rclcpp::Subscription<Trajectory>::SharedPtr raw_subscription;
   };
@@ -196,8 +192,7 @@ private:
     const auto weak = weak_from_this();
     parameters_->get_parameters({prefix + ".reference_type", prefix + ".pose_anchor_frame",
         "follower_base_frame", "follower_left_eef", "follower_right_eef",
-        "input_reference_urdf_path", "left_gripper_joint", "right_gripper_joint",
-        "follower_urdf_path"},
+        "input_reference_urdf_path", "follower_urdf_path"},
       [weak, mode, generation](const std::shared_future<std::vector<rclcpp::Parameter>> future) {
         const auto self = weak.lock();
         if (!self) {return;}
@@ -207,7 +202,7 @@ private:
         if (!self->teleop_ || self->status_.active_control_mode != mode) {return;}
         try {
           const auto values = future.get();
-          if (values.size() != 9) {throw std::runtime_error("Incomplete control metadata");}
+          if (values.size() != 7) {throw std::runtime_error("Incomplete control metadata");}
           auto text = [&values](const size_t i) {
             return values[i].get_type() == rclcpp::ParameterType::PARAMETER_STRING ?
                    values[i].as_string() : std::string{};
@@ -221,10 +216,9 @@ private:
           self->eefs_ = {{self->params_.leader_left_eef.empty() ? text(3) :
             self->params_.leader_left_eef, self->params_.leader_right_eef.empty() ? text(4) :
             self->params_.leader_right_eef}};
-          self->grippers_ = {{text(6), text(7)}};
           if (self->pose_mode_) {
             const bool follower_model = self->params_.leader_use_follower_reference_model;
-            const auto follower_path = text(5).empty() ? text(8) : text(5);
+            const auto follower_path = text(5).empty() ? text(6) : text(5);
             const auto path = resolveModel(follower_model ? follower_path :
                 self->params_.leader_urdf_path);
             // Follower-sized reference models contain lift/base joints that are
@@ -258,22 +252,6 @@ private:
       });
   }
 
-  void publishGripperReference(const size_t i)
-  {
-    const auto & arm = arms_[i];
-    if (grippers_[i].empty()) {return;}
-    const auto found = std::find(arm.raw->joint_names.begin(), arm.raw->joint_names.end(),
-        grippers_[i]);
-    if (found == arm.raw->joint_names.end()) {return;}
-    const auto index = static_cast<size_t>(std::distance(arm.raw->joint_names.begin(), found));
-    if (index >= arm.raw->points.front().positions.size()) {return;}
-    Trajectory gripper;
-    gripper.joint_names = {grippers_[i]};
-    gripper.points.resize(1);
-    gripper.points[0].positions = {arm.raw->points.front().positions[index]};
-    arm.gripper_publisher->publish(gripper);
-  }
-
   void update()
   {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -301,13 +279,8 @@ private:
       {
         arm.anchored = false; continue;
       }
-      if (!pose_mode_) {
-        publishGripperReference(i);
-        continue;
-      }
-      if (!requested) {
+      if (!pose_mode_ || !requested) {
         arm.anchored = false;
-        publishGripperReference(i);
         continue;
       }
       if (!arm.state ||
@@ -382,8 +355,23 @@ private:
         target.transform.rotation.y = rotation.y();
         target.transform.rotation.z = rotation.z();
         target.transform.rotation.w = rotation.w();
-        broadcaster_.sendTransform(target);
-        publishGripperReference(i);
+        Eigen::Affine3d swivel;
+        if (reference_.swivelFrame(eefs_[i], swivel)) {
+          geometry_msgs::msg::TransformStamped elbow;
+          elbow.header = target.header;
+          elbow.child_frame_id = "leader_" + side + "_elbow_target";
+          elbow.transform.translation.x = swivel.translation().x();
+          elbow.transform.translation.y = swivel.translation().y();
+          elbow.transform.translation.z = swivel.translation().z();
+          const Eigen::Quaterniond orientation(swivel.linear());
+          elbow.transform.rotation.x = orientation.x();
+          elbow.transform.rotation.y = orientation.y();
+          elbow.transform.rotation.z = orientation.z();
+          elbow.transform.rotation.w = orientation.w();
+          broadcaster_.sendTransform({target, elbow});
+        } else {
+          broadcaster_.sendTransform(target);
+        }
       } catch (const std::exception & error) {
         RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 2000,
           "Leader %s EEF reference paused: %s", side.c_str(), error.what());
@@ -410,7 +398,7 @@ private:
   bool enabled_ = false, teleop_ = false, metadata_ready_ = false, pending_ = false,
     pose_mode_ = false;
   std::string anchor_frame_, base_frame_, loaded_model_, loaded_root_;
-  std::array<std::string, 2> eefs_, grippers_;
+  std::array<std::string, 2> eefs_;
 };
 
 bool LeaderJointTrajectoryCommandBroadcaster::configure_pose_reference()

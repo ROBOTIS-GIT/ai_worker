@@ -161,8 +161,6 @@ leader_joint_trajectory_command_broadcaster:
   follower_control_node: {type: string, default_value: "/cyclo_teleoperation"}
   follower_left_eef_state_topic: {type: string, default_value: "/state/left/pose"}
   follower_right_eef_state_topic: {type: string, default_value: "/state/right/pose"}
-  left_gripper_action_topic: {type: string, default_value: "/action/left/gripper"}
-  right_gripper_action_topic: {type: string, default_value: "/action/right/gripper"}
   output_topic_suffix: {
     type: string,
     default_value: "joint_trajectory",
