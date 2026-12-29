@@ -112,6 +112,8 @@
     </visual>
   </link>
 
+  <xacro:ffw_bg2_follower_gazebo prefix="$(arg prefix)" />
+
   <xacro:ffw_bg2_follower_system
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"

@@ -2,6 +2,12 @@
 Changelog for package ffw_description
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.5.3 (2026-12-28)
+------------------
+* Support mixed HX5-D20 Rev.2 and Rev.3 hands on SH5 and BH5
+* Align model-specific Gazebo macros and fix their calls, link/joint references, and prefixes
+* Contributors: Hyunwoo Nam
+
 2.5.2 (2026-12-18)
 ------------------
 * Add the head LED controller (DYNAMIXEL ID 91 on ``/dev/ttyUSB1``) to the W1 and BG2 rev4 robot descriptions

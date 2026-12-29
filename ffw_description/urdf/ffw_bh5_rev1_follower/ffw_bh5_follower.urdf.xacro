@@ -7,14 +7,15 @@
   <xacro:arg name="mock_sensor_commands" default="false" />
   <xacro:arg name="prefix" default="" />
   <xacro:arg name="model" default="ffw_bh5_rev1_follower" />
-  <xacro:arg name="hand" default="hx5_d20_rev2" />
+  <xacro:arg name="hand_left" default="hx5_d20_rev2" />
+  <xacro:arg name="hand_right" default="hx5_d20_rev2" />
   <xacro:arg name="port_name" default="/dev/follower" />
   <xacro:arg name="ros2_control_type" default="ffw_bh5_follower" />
 
   <xacro:include filename="$(find ffw_description)/urdf/common/follower/ffw_follower_body.xacro" />
 
-  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand)/hx5_d20_left.urdf.xacro" />
-  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand)/hx5_d20_right.urdf.xacro" />
+  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand_left)/hx5_d20_left.urdf.xacro" />
+  <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand_right)/hx5_d20_right.urdf.xacro" />
 
   <xacro:include filename="$(find ffw_description)/ros2_control/ffw_bh5_rev1_follower/ffw_bh5_follower.ros2_control.xacro" />
 
@@ -88,6 +89,7 @@
 
   <xacro:hx5_d20_right prefix="$(arg prefix)" />
 
+  <xacro:ffw_bh5_follower_gazebo prefix="$(arg prefix)" />
 
   <xacro:ffw_bh5_follower_system
     use_sim="$(arg use_sim)"

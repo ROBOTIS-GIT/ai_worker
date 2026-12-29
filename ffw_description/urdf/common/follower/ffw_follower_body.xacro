@@ -122,10 +122,10 @@
             izz="1.339403400e-03" />
          </inertial>
       </link>
-      <xacro:zed_camera name="zed" model="zedm" collision="${not proxy_collisions}" />
-      <joint name="zed_joint" type="fixed">
-         <parent link="head_link2"/>
-         <child link="zed_camera_link"/>
+      <xacro:zed_camera name="${prefix}zed" model="zedm" collision="${not proxy_collisions}" />
+      <joint name="${prefix}zed_joint" type="fixed">
+         <parent link="${prefix}head_link2"/>
+         <child link="${prefix}zed_camera_link"/>
          <origin xyz="0.0238122 -0.00651797 -0.0242094" rpy="0 0 0" />
       </joint>
 
