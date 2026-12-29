@@ -372,6 +372,10 @@ def generate_launch_description():
         executable='head_eef_tracker',
         name='head_eef_tracker',
         output='screen',
+        parameters=[{
+            'eef_l_link': 'hx5_d20_left_base',
+            'eef_r_link': 'hx5_d20_right_base',
+        }],
         condition=IfCondition(use_head_eef_tracker),
     )
 
