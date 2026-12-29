@@ -58,6 +58,8 @@
     <origin xyz="0 0 -0.05" rpy="0 3.14159265359 3.14159265359"/>
   </xacro:rh_p12_rn_a>
 
+  <xacro:ffw_bg2_follower_gazebo prefix="$(arg prefix)" />
+
   <xacro:ffw_bg2_follower_system
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"

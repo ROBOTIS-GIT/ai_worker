@@ -145,7 +145,7 @@
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"/>
 
-  <xacro:w1_follower_gazebo />
+  <xacro:w1_follower_gazebo prefix="$(arg prefix)" />
 
   <gazebo>
       <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">

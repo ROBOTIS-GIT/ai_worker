@@ -44,12 +44,19 @@ def generate_launch_description():
         DeclareLaunchArgument('hand', default_value='hx5_d20_rev2',
                               choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
                               description='Hand model used for both hands.'),
+        DeclareLaunchArgument('hand_left', default_value=LaunchConfiguration('hand'),
+                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Left hand model; defaults to hand.'),
+        DeclareLaunchArgument('hand_right', default_value=LaunchConfiguration('hand'),
+                              choices=['hx5_d20_rev2', 'hx5_d20_rev3'],
+                              description='Right hand model; defaults to hand.'),
         DeclareLaunchArgument('world', default_value='default',
                               description='Gz sim World'),
     ]
 
     model = LaunchConfiguration('model')
-    hand = LaunchConfiguration('hand')
+    hand_left = LaunchConfiguration('hand_left')
+    hand_right = LaunchConfiguration('hand_right')
     world = LaunchConfiguration('world')
 
     ffw_description_path = os.path.join(
@@ -96,7 +103,9 @@ def generate_launch_description():
         ' ',
         'model:=', model,
         ' ',
-        'hand:=', hand,
+        'hand_left:=', hand_left,
+        ' ',
+        'hand_right:=', hand_right,
         ' ',
         'use_sim:=true',
     ])
