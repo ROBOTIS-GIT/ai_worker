@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <!-- Articulated Rev 3 kinematics from w2_hx5_follower.urdf.xacro. -->
+<!-- D401 hand cameras are frame-only links from hand_d401.urdf.xacro (m, rad). -->
 <robot name="w2_hx5_follower">
   <link name="base_link">
     <visual>
@@ -2157,6 +2158,18 @@
       </material>
     </visual>
   </link>
+  <link name="camera_left_link" />
+  <joint name="camera_left_joint" type="fixed">
+    <parent link="hx5_d20_left_base" />
+    <child link="camera_left_link" />
+    <origin rpy="1.376236931 -0.393074083 0.475184273" xyz="-0.001962765415 -0.067394152906 0.093135957274" />
+  </joint>
+  <link name="camera_right_link" />
+  <joint name="camera_right_joint" type="fixed">
+    <parent link="hx5_d20_right_base" />
+    <child link="camera_right_link" />
+    <origin rpy="-1.376236774 -0.393074204 -0.475183851" xyz="0.00502832 0.0677108 0.0765393" />
+  </joint>
   <joint name="left_wheel_steer" type="revolute">
     <parent link="base_link" />
     <child link="left_wheel_steer_link" />

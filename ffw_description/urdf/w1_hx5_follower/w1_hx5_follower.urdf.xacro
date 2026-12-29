@@ -15,6 +15,7 @@
   <xacro:property name="meshes_file_direction" value="package://ffw_description/meshes/common/follower/w" />
   <xacro:property name="use_sim" value="$(arg use_sim)" />
 
+  <xacro:include filename="$(find ffw_description)/urdf/common/follower/hand_d401.urdf.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand_left)/hx5_d20_left.urdf.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/urdf/$(arg hand_right)/hx5_d20_right.urdf.xacro" />
 
@@ -612,6 +613,8 @@
   </joint>
 
   <xacro:hx5_d20_right prefix="$(arg prefix)" />
+
+  <xacro:hx5_hand_cameras prefix="$(arg prefix)" />
 
   <xacro:w1_hx5_follower_system
     use_sim="$(arg use_sim)"

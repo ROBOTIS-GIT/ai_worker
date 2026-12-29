@@ -27,7 +27,6 @@ from launch.substitutions import Command, FindExecutable, LaunchConfiguration, P
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
-import yaml
 
 
 def generate_launch_description():
@@ -43,7 +42,7 @@ def generate_launch_description():
         DeclareLaunchArgument('port_name', default_value='/dev/follower',
                               description='Port name for hardware connection.'),
         DeclareLaunchArgument('launch_cameras', default_value='true',
-                              description='Whether to launch the head camera.'),
+                              description='Whether to launch head and hand cameras.'),
         DeclareLaunchArgument('head_camera_type', default_value='realsense',
                               choices=['zed', 'realsense'],
                               description='Head camera type.'),
@@ -52,7 +51,7 @@ def generate_launch_description():
                               description='Camera settings for normal use or Data Factory.'),
         DeclareLaunchArgument('auto_assign_cameras', default_value='true',
                               choices=['true', 'false'],
-                              description='Detect the D455 or use the manual camera3_serial.'),
+                              description='Use automatic assignment or the manual camera YAML.'),
         DeclareLaunchArgument('launch_lidar', default_value='true',
                               description='Whether to launch lidar.'),
         DeclareLaunchArgument('init_position', default_value='true',
@@ -123,43 +122,6 @@ def after_success(processes, action):
         RegisterEventHandler(OnProcessExit(target_action=process, on_exit=on_exit))
         for process in processes
     ]
-
-
-def head_camera(context):
-    bringup = FindPackageShare('ffw_bringup')
-    if LaunchConfiguration('head_camera_type').perform(context) == 'zed':
-        arguments = {'camera_model': 'zedm'}
-        if LaunchConfiguration('camera_profile').perform(context) == 'data_factory':
-            arguments['ros_params_override_path'] = PathJoinSubstitution([
-                bringup, 'config', 'common', 'zedm_data_factory.yaml',
-            ])
-        return [IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(PathJoinSubstitution([
-                bringup, 'launch', 'camera_zed.launch.py',
-            ])),
-            launch_arguments=arguments.items(),
-        )]
-
-    # Pass the D455 filter under both the pinned driver's key and the launch parameter name.
-    params = {'camera_name': 'camera_head', '_device_type': 'D455', 'device_type': 'D455'}
-    if not IfCondition(LaunchConfiguration('auto_assign_cameras')).evaluate(context):
-        mapping = PathJoinSubstitution([
-            bringup, 'config', 'common', 'rs_serial.yaml',
-        ]).perform(context)
-        try:
-            with open(mapping, encoding='utf-8') as stream:
-                serials = yaml.safe_load(stream) or {}
-        except (OSError, yaml.YAMLError) as exc:
-            return [LogInfo(msg=f'Skipping head camera. Could not read {mapping}: {exc}')]
-        serial = str(serials.get('camera3_serial') or '').strip().strip("'\"")
-        if not serial:
-            return [LogInfo(msg='Missing camera3_serial in rs_serial.yaml. Skipping head camera.')]
-        params['serial_no'] = ParameterValue(serial, value_type=str)
-
-    return [Node(
-        package='realsense2_camera', executable='realsense2_camera_node',
-        name='camera_head', namespace='camera_head', parameters=[params], output='screen',
-    )]
 
 
 def launch_setup(context):
@@ -287,10 +249,18 @@ def launch_setup(context):
     actions.append(joint_states)
 
     delay = 20.0 if initialize else 10.0
-    actions.append(TimerAction(
-        period=delay, actions=[OpaqueFunction(function=head_camera)],
-        condition=IfCondition(LaunchConfiguration('launch_cameras')),
-    ))
+    if not simulated and IfCondition(LaunchConfiguration('launch_cameras')).evaluate(context):
+        cameras = IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(PathJoinSubstitution([
+                bringup, 'launch', 'camera.launch.py',
+            ])),
+            launch_arguments={
+                'head_camera_type': LaunchConfiguration('head_camera_type'),
+                'camera_profile': LaunchConfiguration('camera_profile'),
+                'auto_assign_cameras': LaunchConfiguration('auto_assign_cameras'),
+            }.items(),
+        )
+        actions.append(TimerAction(period=delay, actions=[cameras]))
     actions.append(Node(
         package='ffw_bringup', executable='head_eef_tracker', output='screen',
         parameters=[{

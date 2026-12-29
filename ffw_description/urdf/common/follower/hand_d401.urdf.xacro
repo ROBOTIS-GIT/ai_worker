@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+   <xacro:macro name="hand_d401" params="parent *origin name:=camera">
+      <link name="${name}_link"/>
+      <joint name="${name}_joint" type="fixed">
+         <parent link="${parent}"/>
+         <child link="${name}_link"/>
+         <xacro:insert_block name="origin"/>
+      </joint>
+   </xacro:macro>
+
+   <!-- Frame-only D401 mounts relative to the HX5 bases (m, rad).
+        Source: ai_worker feature-wristcam, 5c98d3a, ffw_follower_body.xacro. -->
+   <xacro:macro name="hx5_hand_cameras" params="prefix">
+      <xacro:hand_d401 parent="${prefix}hx5_d20_left_base" name="${prefix}camera_left">
+         <origin xyz="-0.001962765415 -0.067394152906 0.093135957274" rpy="1.376236931 -0.393074083 0.475184273"/>
+      </xacro:hand_d401>
+      <xacro:hand_d401 parent="${prefix}hx5_d20_right_base" name="${prefix}camera_right">
+         <origin xyz="0.00502832 0.0677108 0.0765393" rpy="-1.376236774 -0.393074204 -0.475183851"/>
+      </xacro:hand_d401>
+   </xacro:macro>
+</robot>
