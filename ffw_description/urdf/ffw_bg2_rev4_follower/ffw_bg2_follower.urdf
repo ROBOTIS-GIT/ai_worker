@@ -678,7 +678,7 @@
     <child link="gripper_l_rh_p12_rn_r1"/>
     <origin rpy="0 0 0" xyz="0.0 0.008 0.048"/>
     <axis xyz="1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.1" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
   </joint>
   <!-- rh_p12_rn_r1 -->
@@ -704,7 +704,7 @@
     <child link="gripper_l_rh_p12_rn_r2"/>
     <origin rpy="0 0 0" xyz="0.0 0.0493634 0.0285"/>
     <axis xyz="-1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.0" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_l_joint1" multiplier="1"/>
   </joint>
@@ -731,7 +731,7 @@
     <child link="gripper_l_rh_p12_rn_l1"/>
     <origin rpy="0 0 0" xyz="0.0 -0.008 0.048"/>
     <axis xyz="-1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.1" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_l_joint1" multiplier="1"/>
   </joint>
@@ -758,7 +758,7 @@
     <child link="gripper_l_rh_p12_rn_l2"/>
     <origin rpy="0 0 0" xyz="0.0 -0.0493634 0.0285"/>
     <axis xyz="1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.0" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_l_joint1" multiplier="1"/>
   </joint>
@@ -828,7 +828,7 @@
     <child link="gripper_r_rh_p12_rn_r1"/>
     <origin rpy="0 0 0" xyz="0.0 0.008 0.048"/>
     <axis xyz="1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.1" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
   </joint>
   <!-- rh_p12_rn_r1 -->
@@ -854,7 +854,7 @@
     <child link="gripper_r_rh_p12_rn_r2"/>
     <origin rpy="0 0 0" xyz="0.0 0.0493634 0.0285"/>
     <axis xyz="-1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.0" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_r_joint1" multiplier="1"/>
   </joint>
@@ -881,7 +881,7 @@
     <child link="gripper_r_rh_p12_rn_l1"/>
     <origin rpy="0 0 0" xyz="0.0 -0.008 0.048"/>
     <axis xyz="-1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.1" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_r_joint1" multiplier="1"/>
   </joint>
@@ -908,7 +908,7 @@
     <child link="gripper_r_rh_p12_rn_l2"/>
     <origin rpy="0 0 0" xyz="0.0 -0.0493634 0.0285"/>
     <axis xyz="1 0 0"/>
-    <limit effort="1000" lower="0.0" upper="1.0" velocity="6.5"/>
+    <limit effort="1000" lower="0.0" upper="1.138214" velocity="6.5"/>
     <dynamics damping="0.7"/>
     <mimic joint="gripper_r_joint1" multiplier="1"/>
   </joint>
