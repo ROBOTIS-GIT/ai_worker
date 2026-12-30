@@ -17,7 +17,7 @@
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
 from ffw_bringup.hand_selection import resolve_hand_models
-from ffw_bringup.launch_utils import start_after_success
+from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import ExecuteProcess
@@ -66,6 +66,8 @@ def generate_launch_description():
                               description='Whether to launch lidar.'),
         DeclareLaunchArgument('init_position', default_value='true',
                               description='Whether to launch the init_position node.'),
+        DeclareLaunchArgument('init_hand_current', default_value='true',
+                              description='Send the initial current commands to both hands.'),
         DeclareLaunchArgument('model', default_value='ffw_sh5_rev1_follower',
                               description='Robot model name.'),
         DeclareLaunchArgument('hand', default_value='auto',
@@ -262,6 +264,7 @@ def generate_launch_description():
 
     left_current_command_process = ExecuteProcess(
         name='current_command_process',
+        condition=IfCondition(LaunchConfiguration('init_hand_current')),
         cmd=[
             'ros2', 'topic', 'pub',
             '-r', '50',
@@ -279,6 +282,7 @@ def generate_launch_description():
 
     right_current_command_process = ExecuteProcess(
         name='current_command_process',
+        condition=IfCondition(LaunchConfiguration('init_hand_current')),
         cmd=[
             'ros2', 'topic', 'pub',
             '-r', '50',
@@ -504,6 +508,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         declared_arguments + [
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
             OpaqueFunction(function=resolve_hand_models),
             *teleoperation_start_handlers,
             control_node,

@@ -16,7 +16,9 @@
 #
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
-from ffw_bringup.launch_utils import command_topic, controller_remaps, start_after_success
+from ffw_bringup.launch_utils import (
+    command_topic, controller_remaps, robot_manager_preflight, start_after_success,
+)
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
@@ -276,16 +278,16 @@ def generate_launch_description():
         condition=IfCondition(init_position)
     )
 
-    # Event handler to unspawn swerve_steering_initial_position_controller and
-    # spawn swerve_drive_controller
-    # when joint_trajectory_executor_swerve_steering is done
+    start_drive = start_after_success(
+        [joint_trajectory_executor_swerve_steering], swerve_drive_spawner_delayed)
+
+    def finish_steering(event, context):
+        return [swerve_steering_initial_position_unspawner, *start_drive(event, context)]
+
     swerve_controller_switch_event_handler = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=joint_trajectory_executor_swerve_steering,
-            on_exit=[
-                swerve_steering_initial_position_unspawner,
-                swerve_drive_spawner_delayed
-            ]
+            on_exit=finish_steering
         ),
         condition=IfCondition(init_position)
     )
@@ -395,6 +397,7 @@ def generate_launch_description():
 
     return LaunchDescription(
         declared_arguments + [
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
             *teleoperation_start_handlers,
             control_node,
             robot_state_pub_node,

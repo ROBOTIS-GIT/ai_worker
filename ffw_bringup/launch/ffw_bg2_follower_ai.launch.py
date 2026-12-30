@@ -16,10 +16,12 @@
 #
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
-from ffw_bringup.launch_utils import start_after_success
+from pathlib import Path
+
+from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, RegisterEventHandler
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import IncludeLaunchDescription, LogInfo, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -275,12 +277,23 @@ def generate_launch_description():
         output='screen',
     )
 
+    def start_teleoperation(context):
+        revision = model.perform(context)
+        if (context.environment.get('AI_WORKER_DHI2', '').lower() == 'true'
+                and revision in ('ffw_bg2_rev2_follower', 'ffw_bg2_rev3_follower')
+                and not Path(teleoperation_configs[0].perform(context)).is_file()):
+            return [LogInfo(msg=f'{revision}: joint controllers ready. Cartesian teleoperation '
+                                'requires a calculation model and collision policy for this revision.')]
+        return [teleoperation_node]
+
+    configured_teleoperation = OpaqueFunction(function=start_teleoperation)
+
     # Do not publish hold/teleop commands while bringup initial motions are running.
     initialization_processes = [
         joint_trajectory_executor_left, joint_trajectory_executor_right,
         joint_trajectory_executor_head, joint_trajectory_executor_lift,
     ]
-    after_initialization = start_after_success(initialization_processes, teleoperation_node)
+    after_initialization = start_after_success(initialization_processes, configured_teleoperation)
     teleoperation_start_handlers = [
         RegisterEventHandler(
             OnProcessExit(target_action=process, on_exit=after_initialization),
@@ -289,12 +302,13 @@ def generate_launch_description():
     ]
     teleoperation_start_handlers.append(RegisterEventHandler(OnProcessExit(
         target_action=robot_controller_spawner,
-        on_exit=start_after_success([robot_controller_spawner], teleoperation_node)),
+        on_exit=start_after_success([robot_controller_spawner], configured_teleoperation)),
         condition=UnlessCondition(init_position)))
 
     return LaunchDescription(
         declared_arguments + [
             *teleoperation_start_handlers,
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
             control_node,
             robot_state_pub_node,
             joint_state_broadcaster_spawner,

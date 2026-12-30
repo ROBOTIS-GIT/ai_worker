@@ -17,8 +17,8 @@
 #ifndef FFW_ROBOT_MANAGER__ROBOT_TYPE_HPP_
 #define FFW_ROBOT_MANAGER__ROBOT_TYPE_HPP_
 
-#include <string>
 #include <memory>
+#include <string>
 #include <vector>
 #include "ffw_robot_manager/battery_model.hpp"
 

@@ -181,6 +181,33 @@ update_available() {
     [ "${newer}" = "${git_ver}" ]
 }
 
+# Keep the standard release workflow outside DHI 2 development checkouts.
+dhi2_root=$(cd "$SCRIPT_DIR/../.." && pwd -P)
+if [[ "${dhi2_root##*/}" == ai_worker_dhi2 || -e "$dhi2_root/.dhi2-w2" ]]; then
+    if [[ ! -x "$SCRIPT_DIR/dhi2/w2.sh" ]]; then
+        echo "This checkout has no live W2 launcher. Stopping before device setup." >&2
+        exit 1
+    fi
+    exec "$SCRIPT_DIR/dhi2/w2.sh" "$@"
+fi
+if [[ "${dhi2_root##*/}" == dhi2 || -n "${AI_WORKER_DHI2_PROJECT:-}" ||
+      -d "$SCRIPT_DIR/../.dhi2" ]]; then
+    export AI_WORKER_DEV_UID=$(id -u)
+    export AI_WORKER_DEV_GID=$(id -g)
+    compose=(docker compose -p "${AI_WORKER_DHI2_PROJECT:-dhi2-ai-worker}" -f "$SCRIPT_DIR/dhi2/compose.yaml")
+    case "$1" in
+        start)
+            revisions=$(python3 "$SCRIPT_DIR/dhi2/prepare_drivers.py") || exit 1
+            read -r AI_WORKER_SDK_REV AI_WORKER_DHI_REV <<< "$revisions"
+            export AI_WORKER_SDK_REV AI_WORKER_DHI_REV
+            echo "SDK $AI_WORKER_SDK_REV DHI $AI_WORKER_DHI_REV"
+            exec "${compose[@]}" up --build -d --wait
+            ;;
+        enter) exec "${compose[@]}" exec ai_worker bash ;;
+        stop)  exec "${compose[@]}" down ;;
+    esac
+fi
+
 # Main command handling
 case "$1" in
     "help")

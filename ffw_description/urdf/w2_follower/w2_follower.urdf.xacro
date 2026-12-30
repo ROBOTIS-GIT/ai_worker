@@ -4,6 +4,7 @@
   <xacro:property name="swerve_meshes_dir" value="package://ffw_description/meshes/common/follower/w_swerve" />
   <xacro:property name="swerve_collision_dir" value="package://ffw_description/meshes/collision/gazebo/w" />
   <xacro:include filename="$(find ffw_description)/urdf/common/follower/swerve_collision.xacro" />
+  <xacro:property name="dhi2_gpio_led" value="$(optenv AI_WORKER_DHI2 false)" />
   <xacro:arg name="use_sim" default="false" />
   <xacro:arg name="use_mock_hardware" default="false" />
   <xacro:arg name="mock_sensor_commands" default="false" />

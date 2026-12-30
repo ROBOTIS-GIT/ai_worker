@@ -1,5 +1,5 @@
 <library path="ffw_robot_manager">
   <class name="ffw_robot_manager/FfwRobotManager" type="ffw_robot_manager::FfwRobotManager" base_class_type="controller_interface::ControllerInterface">
-    <description>Logs GPIO Error Code and Hardware Error Status for all GPIO devices.</description>
+    <description>Reports battery feedback and drives head LEDs from GPIO faults and arm diagnostics.</description>
   </class>
 </library>

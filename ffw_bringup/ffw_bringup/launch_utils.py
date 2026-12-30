@@ -16,7 +16,8 @@
 
 """Small helpers for follower command routing and successful startup sequencing."""
 
-from launch.actions import LogInfo
+from launch.actions import LogInfo, OpaqueFunction
+import yaml
 
 
 def command_topic(group, legacy_topic):
@@ -60,3 +61,31 @@ def start_after_success(required_processes, action):
         return [action]
 
     return on_exit
+
+
+def validate_robot_manager_config(path):
+    """Check every ROS parameter scope before the hardware process can start."""
+    # The controller files repeat /** at the top level. A Python dict would
+    # silently keep only the last block, which on SH5 belongs to a hand.
+    def check(node):
+        if not isinstance(node, yaml.MappingNode):
+            return
+        for key, value in node.value:
+            if key.value == 'disable_torque_on_error':
+                if value.tag != 'tag:yaml.org,2002:bool' or value.value.lower() != 'false':
+                    raise RuntimeError(
+                        f'{path} requests unsupported disable_torque_on_error. '
+                        'The DHI 2 driver cannot disable torque on a manager fault.')
+            else:
+                check(value)
+
+    with open(path, encoding='utf-8') as stream:
+        check(yaml.compose(stream, Loader=yaml.SafeLoader))
+
+
+def robot_manager_preflight(config, condition):
+    """Run after launch arguments have resolved, before creating ros2_control_node."""
+    def validate(context):
+        validate_robot_manager_config(config.perform(context))
+
+    return OpaqueFunction(function=validate, condition=condition)

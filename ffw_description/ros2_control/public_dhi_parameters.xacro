@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Only the published driver uses these names. DHI 2 has no DXL management endpoints. -->
+  <xacro:macro name="ffw_public_dhi_parameters" params="prefix torque_prefix state_prefix:=''">
+    <xacro:unless value="$(optenv AI_WORKER_DHI2 false)">
+      <param name="dynamixel_state_pub_msg_name">${state_prefix or prefix}/dxl_state</param>
+      <param name="get_dynamixel_data_srv_name">${prefix}/get_dxl_data</param>
+      <param name="set_dynamixel_data_srv_name">${prefix}/set_dxl_data</param>
+      <param name="reboot_dxl_srv_name">${prefix}/reboot_dxl</param>
+      <param name="set_dxl_torque_srv_name">${torque_prefix}/set_dxl_torque</param>
+    </xacro:unless>
+  </xacro:macro>
+</robot>

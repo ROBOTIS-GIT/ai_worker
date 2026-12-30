@@ -532,3 +532,5 @@ doc/
 ## GurumDDS
 *.ar
 
+# Isolated DHI 2 development sources
+/.dhi2/

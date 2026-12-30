@@ -1,0 +1,42 @@
+name: dhi2-ai-worker
+services:
+  ai_worker:
+    labels:
+      com.robotis.dhi2.sdk-revision: "${AI_WORKER_SDK_REV:-local}"
+      com.robotis.dhi2.dhi-revision: "${AI_WORKER_DHI_REV:-local}"
+    build:
+      context: .
+      args:
+        DEV_UID: ${AI_WORKER_DEV_UID:-1000}
+        DEV_GID: ${AI_WORKER_DEV_GID:-1000}
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - workspace:/work/ai_worker
+      - type: bind
+        source: ../..
+        target: /work/ai_worker/src/ai_worker
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../.dhi2/DynamixelSDK
+        target: /work/ai_worker/src/DynamixelSDK
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../../.dhi2/dynamixel_hardware_interface
+        target: /work/ai_worker/src/dynamixel_hardware_interface
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 7447), 1).close()"]
+      interval: 15s
+      start_interval: 3s
+      timeout: 2s
+      start_period: 30m
+volumes:
+  workspace:
+    name: "${COMPOSE_PROJECT_NAME}_ws_${AI_WORKER_SDK_REV:-local}_${AI_WORKER_DHI_REV:-local}"

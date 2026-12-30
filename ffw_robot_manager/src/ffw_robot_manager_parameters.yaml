@@ -1,8 +1,9 @@
 ffw_robot_manager:
   disable_torque_on_error: {
     type: bool,
-    default_value: true,
-    description: "Whether to disable Dynamixel torque when hardware errors are detected. If true, torque will be disabled for all Dynamixels when any error is detected. If false, torque will remain enabled even when errors occur."
+    default_value: false,
+    read_only: true,
+    description: "Compatibility check. Automatic torque disable is unsupported and true rejects startup."
   }
   set_led_error_on_error: {
     type: bool,

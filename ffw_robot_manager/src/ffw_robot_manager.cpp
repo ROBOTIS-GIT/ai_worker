@@ -15,16 +15,31 @@
 // Author: Woojin Wie
 
 #include "ffw_robot_manager/ffw_robot_manager.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <limits>
-#include <thread>
-#include "ffw_robot_manager/topic_watchdog.hpp"
-#include "ffw_robot_manager/robot_type.hpp"
-#include "dynamixel_interfaces/msg/dynamixel_state.hpp"
-#include "sensor_msgs/msg/battery_state.hpp"
-
+#include "arm_watchdog.hpp"
+#include "hardware_interface/component_parser.hpp"
 
 namespace ffw_robot_manager
 {
+namespace
+{
+const std::array<const char *, 8> led_items = {{
+  "Neopixel_Head_Left_Red", "Neopixel_Head_Left_Green", "Neopixel_Head_Left_Blue",
+  "Neopixel_Head_Right_Red", "Neopixel_Head_Right_Green", "Neopixel_Head_Right_Blue",
+  "Neopixel_Head_Left_Mode", "Neopixel_Head_Right_Mode"
+}};
+
+int64_t steady_ms()
+{
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+}  // namespace
+
 FfwRobotManager::FfwRobotManager() {}
 
 controller_interface::CallbackReturn FfwRobotManager::on_init()
@@ -43,8 +58,13 @@ controller_interface::CallbackReturn FfwRobotManager::on_init()
 controller_interface::InterfaceConfiguration FfwRobotManager::command_interface_configuration()
 const
 {
-  return controller_interface::InterfaceConfiguration{
-    controller_interface::interface_configuration_type::NONE};
+  if (monitored_arm_.empty()) {
+    return {controller_interface::interface_configuration_type::NONE, {}};
+  }
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+  for (const auto * item : led_items) {config.names.emplace_back(std::string("led/") + item);}
+  return config;
 }
 
 controller_interface::InterfaceConfiguration FfwRobotManager::state_interface_configuration() const
@@ -63,52 +83,63 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   }
   params_ = param_listener_->get_params();
 
-  gpio_names_.clear();
-  gpio_interface_indices_.clear();
-  torque_disabled_ = false;
-  led_error_set_.store(false, std::memory_order_relaxed);
+  if (params_.disable_torque_on_error) {
+    RCLCPP_ERROR(
+      get_node()->get_logger(),
+      "disable_torque_on_error=true requires runtime torque control, which is unavailable");
+    return CallbackReturn::ERROR;
+  }
 
-  // Create service client for Dynamixel torque control
-  torque_client_ =
-    get_node()->create_client<std_srvs::srv::SetBool>(
-      "dynamixel_hardware_interface/set_dxl_torque");
+  monitored_arm_.clear();
+  require_device_ticks_ = false;
+  size_t led_sources = 0;
+  const auto & description = get_robot_description();
+  if (!description.empty()) {
+    try {
+      for (const auto & hw : hardware_interface::parse_control_resources_from_urdf(description)) {
+        const auto & p = hw.hardware_parameters;
+        const auto output = p.find("on_change_byte_gpio");
+        if (output != p.end() && output->second == "led") {++led_sources;}
+        const auto arm = p.find("ffw_watchdog_source");
+        if (arm == p.end() || arm->second != "true") {continue;}
+        const auto diag = p.find("diagnostics_enabled");
+        if (!monitored_arm_.empty() || diag == p.end() || diag->second != "true") {
+          RCLCPP_ERROR(get_node()->get_logger(), "Expected one arm with diagnostics enabled");
+          return CallbackReturn::ERROR;
+        }
+        monitored_arm_ = hw.name;
+        require_device_ticks_ =
+          hw.hardware_plugin_name == "dynamixel_hardware_interface/DynamixelHardware";
+      }
+    } catch (const std::exception & error) {
+      RCLCPP_ERROR(get_node()->get_logger(), "Cannot inspect LED configuration: %s", error.what());
+      return CallbackReturn::ERROR;
+    }
+  }
+  if (led_sources != (monitored_arm_.empty() ? 0u : 1u)) {
+    RCLCPP_ERROR(
+      get_node()->get_logger(), "LED GPIO and arm diagnostics must be configured together");
+    return CallbackReturn::ERROR;
+  }
 
-  // Create service client for LED control
-  led_client_ =
-    get_node()->create_client<dynamixel_interfaces::srv::SetDataToDxl>("ffw_sensor/set_dxl_data");
-
-  using Status = robotis_interfaces::msg::ControlModeStatus;
-  control_source_ = Status::CONTROL_SOURCE_STARTING;
-  control_state_ = Status::STATE_HOLDING;
-  joystick_mode_ = "arm_control";
-  active_arms_ = Status::ARMS_NONE;
-  last_mode_led_.clear();
-  led_requests_.clear();
-  update_mode_led();
-
-  const auto mode_qos = rclcpp::QoS(1).reliable().transient_local();
-  joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
-    "/reference/joystick/mode", mode_qos, [this](const std_msgs::msg::String & msg) {
-      joystick_mode_ = msg.data;
-      update_mode_led();
-    });
-  control_status_sub_ = get_node()->create_subscription<Status>(
-    "/control/status", mode_qos, [this](const Status & msg) {
-      control_source_ = msg.control_source;
-      active_arms_ = msg.active_arms;
-      control_state_ = msg.state;
-      update_mode_led();
-    });
-
-  // Setup topic watchdogs
-  setup_watchdogs();
-  // Retry when the LED service starts late and restore the mode after watchdog recovery.
-  // This timer and the status/watchdog subscriptions share the default callback group.
-  led_timer_ = get_node()->create_wall_timer(
-    std::chrono::milliseconds(100), [this]() {update_mode_led();});
-
-  // Setup battery monitoring
+  joystick_mode_sub_.reset();
+  control_status_sub_.reset();
+  head_led_.reset();
+  if (!monitored_arm_.empty()) {
+    head_led_ = std::make_shared<HeadLed>();
+    const auto qos = rclcpp::QoS(1).reliable().transient_local();
+    joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
+      "/reference/joystick/mode", qos, [led = head_led_](const std_msgs::msg::String & msg) {
+        led->set_swerve(msg.data == "swerve");
+      });
+    using Status = robotis_interfaces::msg::ControlModeStatus;
+    control_status_sub_ = get_node()->create_subscription<Status>(
+      "/control/status", qos, [led = head_led_](const Status & msg) {
+        led->set_status(msg);
+      });
+  }
   setup_battery_monitoring();
+  if (require_device_ticks_ && !robot_type_) {return CallbackReturn::ERROR;}
 
   return controller_interface::CallbackReturn::SUCCESS;
 }
@@ -116,77 +147,76 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
 controller_interface::CallbackReturn FfwRobotManager::on_activate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  // Discover all GPIO devices and their error interfaces
-  gpio_names_.clear();
-  gpio_interface_indices_.clear();
-  std::unordered_set<std::string> found_gpios;
+  if (!monitored_arm_.empty()) {
+    for (size_t i = 0; i < led_items.size(); ++i) {
+      const std::string name = std::string("led/") + led_items[i];
+      const auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
+        [&](const auto & handle) {return handle.get_name() == name;});
+      if (it == command_interfaces_.end()) {
+        RCLCPP_ERROR(get_node()->get_logger(), "Missing LED command interface %s", name.c_str());
+        return CallbackReturn::ERROR;
+      }
+      led_command_indices_[i] = static_cast<size_t>(it - command_interfaces_.begin());
+    }
+    led_applied_ = false;
+    led_error_set_ = false;
+  }
+  error_indices_.clear();
+  // Mobile profiles use one tick per battery in the same order as the publishers.
+  // A fixed base needs only one tick to observe group recovery between reports.
+  device_ticks_.clear();
+  for (auto & battery : battery_configurations_) {
+    battery.voltage_index = std::numeric_limits<size_t>::max();
+    if (require_device_ticks_) {device_ticks_.push_back({battery.interface_name});}
+  }
+  if (require_device_ticks_ && !battery_monitoring_enabled_) {
+    device_ticks_.push_back({"dxl1"});
+  }
   for (size_t i = 0; i < state_interfaces_.size(); ++i) {
     const auto & si = state_interfaces_[i];
-    const std::string & prefix = si.get_prefix_name();
-    const std::string & interface = si.get_interface_name();
-    // Heuristic: GPIOs are named like dxl1, dxl2, ...
-    if (prefix.rfind("dxl", 0) == 0) {
-      found_gpios.insert(prefix);
-      if (interface == "Error Code" || interface == "Hardware Error Status") {
-        gpio_interface_indices_[prefix][interface] = i;
-      }
-
-      // Find battery voltage interfaces dynamically
-      if (battery_monitoring_enabled_ && interface == "Present Input Voltage" && robot_type_) {
-        for (auto & battery_config : battery_configurations_) {
-          if (prefix == battery_config.interface_name) {
-            battery_config.voltage_index = i;
-            RCLCPP_INFO(get_node()->get_logger(),
-                        "Found %s battery voltage interface at index %zu for %s",
-                        battery_config.name.c_str(), i, prefix.c_str());
-          }
-        }
+    const auto & prefix = si.get_prefix_name();
+    const auto & interface = si.get_interface_name();
+    if (prefix.rfind("dxl", 0) != 0) {continue;}
+    if (interface == "Error Code" || interface == "Hardware Error Status") {
+      error_indices_.push_back(i);
+    }
+    for (auto & battery : battery_configurations_) {
+      if (prefix != battery.interface_name) {continue;}
+      if (interface == "Present Input Voltage") {battery.voltage_index = i;}
+    }
+    if (interface == "Realtime Tick") {
+      for (auto & tick : device_ticks_) {
+        if (prefix == tick.interface_name) {tick.index = i;}
       }
     }
   }
-  gpio_names_.assign(found_gpios.begin(), found_gpios.end());
-  std::sort(gpio_names_.begin(), gpio_names_.end());
+  if (require_device_ticks_) {
+    const auto count = state_interfaces_.size();
+    if (device_ticks_.size() != (battery_monitoring_enabled_ ? 2u : 1u) ||
+      std::any_of(device_ticks_.begin(), device_ticks_.end(),
+        [count](const auto & tick) {return tick.index >= count;}) ||
+      std::any_of(battery_configurations_.begin(), battery_configurations_.end(),
+        [count](const auto & b) {return b.voltage_index >= count;}))
+    {
+      RCLCPP_ERROR(get_node()->get_logger(), "Missing arm Realtime Tick or battery voltage");
+      return CallbackReturn::ERROR;
+    }
+  }
+  if (!monitored_arm_.empty()) {start_arm_watchdog();}
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
 controller_interface::CallbackReturn FfwRobotManager::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  gpio_names_.clear();
-  gpio_interface_indices_.clear();
+  // An arm failure can deactivate the manager while the independent LED bus is still active.
+  if (head_led_ && !apply_led(HeadLed::shutdown(led_error_set_))) {
+    RCLCPP_WARN(get_node()->get_logger(), "Could not set the shutdown LED commands");
+  }
+  arm_health_.reset();
+  watchdog_.reset();
+  error_indices_.clear();
 
-  return controller_interface::CallbackReturn::SUCCESS;
-}
-
-controller_interface::CallbackReturn FfwRobotManager::on_shutdown(
-  const rclcpp_lifecycle::State & /*previous_state*/)
-{
-  const std::lock_guard<std::mutex> lock(led_mutex_);
-  if (!led_client_ || !led_client_->service_is_ready()) {
-    return controller_interface::CallbackReturn::SUCCESS;
-  }
-
-  // The controller executor has stopped, but the sensor still processes requests in read().
-  const auto first = led_requests_.size();
-  set_led_color(0, 255, 255, LedMode::RGB);
-  std::unordered_set<int64_t> pending;
-  for (auto i = first; i < led_requests_.size(); ++i) {
-    pending.insert(led_requests_[i].request_id);
-  }
-  rmw_request_id_t header{};
-  dynamixel_interfaces::srv::SetDataToDxl::Response response;
-  while (!pending.empty() && std::chrono::steady_clock::now() < led_deadline_) {
-    if (!led_client_->take_response(response, header)) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1));
-      continue;
-    }
-    if (response.result) {
-      pending.erase(header.sequence_number);
-    }
-  }
-  if (!pending.empty()) {
-    RCLCPP_WARN(get_node()->get_logger(), "Head LED shutdown requests were not all confirmed");
-  }
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
@@ -194,65 +224,30 @@ controller_interface::return_type FfwRobotManager::update(
   const rclcpp::Time & /*time*/,
   const rclcpp::Duration & /*period*/)
 {
-  for (const auto & gpio : gpio_names_) {
-    bool has_error = false;
-    std::string error_details;
-
-    // Check Error Code
-    auto error_code_it = gpio_interface_indices_[gpio].find("Error Code");
-    if (error_code_it != gpio_interface_indices_[gpio].end()) {
-      auto opt = state_interfaces_[error_code_it->second].get_optional();
-      if (opt.has_value() && opt.value() != 0) {
-        has_error = true;
-        auto error_info =
-          dynamixel_hardware_interface::get_error_code_info(static_cast<int>(opt.value()));
-        if (error_info) {
-          error_details += "Error Code: " + std::string(error_info->label) + " (" +
-            error_info->description + ")";
-        } else {
-          error_details += "Error Code: Unknown error (" +
-            std::to_string(static_cast<int>(opt.value())) + ")";
+  if (watchdog_) {
+    const auto now_ms = steady_ms();
+    const auto tick_progress_ms = require_device_ticks_ ? observe_device_ticks(now_ms) : -1;
+    if (!led_error_set_ && params_.set_led_error_on_error) {
+      for (const size_t index : error_indices_) {
+        const auto value = state_interfaces_[index].get_optional();
+        if (value && std::isfinite(*value) && *value != 0.0) {
+          led_error_set_ = true;
+          break;
         }
       }
     }
-
-    // Check Hardware Error Status
-    auto hw_error_it = gpio_interface_indices_[gpio].find("Hardware Error Status");
-    if (hw_error_it != gpio_interface_indices_[gpio].end()) {
-      auto opt = state_interfaces_[hw_error_it->second].get_optional();
-      if (opt.has_value() && opt.value() != 0) {
-        has_error = true;
-        if (!error_details.empty()) {error_details += "; ";}
-        error_details += "Hardware Error Status: ";
-
-        int status_value = static_cast<int>(opt.value());
-        bool first_bit = true;
-        for (int bit = 0; bit < 8; ++bit) {
-          if (status_value & (1 << bit)) {
-            auto bit_info = dynamixel_hardware_interface::get_hardware_error_status_bit_info(bit);
-            if (bit_info) {
-              if (!first_bit) {error_details += ", ";}
-              error_details += bit_info->label;
-              first_bit = false;
-            }
-          }
-        }
-      }
+    if (watchdog_->expired(now_ms, tick_progress_ms)) {
+      led_error_set_ = true;  // Like the original watchdog, latch red until reactivation.
     }
-
-    // Log and disable torque if there are errors
-    if (has_error) {
-      // RCLCPP_WARN(get_node()->get_logger(),
-      // "GPIO '%s' has errors: %s", gpio.c_str(), error_details.c_str());
-
-      // Disable torque for all Dynamixels if not already disabled and parameter is enabled
-      if (!torque_disabled_ && params_.disable_torque_on_error) {
-        disable_all_torque();
-      }
-
-      // Latch hardware errors for LED callbacks when enabled.
-      if (params_.set_led_error_on_error) {
-        set_led_error_state();
+    const auto values = head_led_->values(led_error_set_);
+    if (!led_applied_ || applied_led_ != values) {
+      led_applied_ = apply_led(values);
+      if (led_applied_) {
+        applied_led_ = values;
+      } else {
+        RCLCPP_WARN_THROTTLE(
+          get_node()->get_logger(), *get_node()->get_clock(), 2000,
+          "LED command rejected, retrying the latest state");
       }
     }
   }
@@ -265,202 +260,34 @@ controller_interface::return_type FfwRobotManager::update(
   return controller_interface::return_type::OK;
 }
 
-void FfwRobotManager::disable_all_torque()
+bool FfwRobotManager::apply_led(const HeadLed::Values & values)
 {
-  RCLCPP_WARN_STREAM(get_node()->get_logger(), "Disabling torque for all Dynamixels.");
-
-  if (!torque_client_) {
-    RCLCPP_ERROR(get_node()->get_logger(), "Torque service client not available");
-    return;
-  }
-
-  auto request = std::make_shared<std_srvs::srv::SetBool::Request>();
-  request->data = false;  // Disable torque
-
-  auto future = torque_client_->async_send_request(request);
-}
-
-void FfwRobotManager::set_led_error_state()
-{
-  // Only the flag is shared; LED callbacks own the output and its cached state.
-  led_error_set_.store(true, std::memory_order_relaxed);
-}
-
-void FfwRobotManager::update_mode_led()
-{
-  const std::lock_guard<std::mutex> lock(led_mutex_);
-  // Finish one RGB/mode batch before sending the latest desired state.
-  if (!led_requests_.empty()) {
-    const auto ready = [](const auto & request) {
-        return request.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
-      };
-    if (std::chrono::steady_clock::now() < led_deadline_ &&
-      !std::all_of(led_requests_.begin(), led_requests_.end(), ready))
-    {
-      return;
-    }
-    bool success = true;
-    for (auto & request : led_requests_) {
-      if (!ready(request)) {
-        led_client_->remove_pending_request(request);
-        success = false;
-      } else if (!request.get()->result) {
-        success = false;
-      }
-    }
-    led_requests_.clear();
-    if (success) {
-      last_mode_led_ = pending_mode_led_;
-    } else {
-      // Partial writes can invalidate even the previously confirmed color.
-      last_mode_led_.clear();
-      RCLCPP_WARN_THROTTLE(
-        get_node()->get_logger(), *get_node()->get_clock(), 2000,
-        "LED update rejected or timed out; retrying latest state");
+  bool complete = true;
+  for (size_t i = 0; i < values.size(); ++i) {
+    const auto index = led_command_indices_[i];
+    if (index >= command_interfaces_.size() || !command_interfaces_[index].set_value(values[i])) {
+      complete = false;
     }
   }
-  using Status = robotis_interfaces::msg::ControlModeStatus;
-  const bool error = led_error_set_.load(std::memory_order_relaxed) ||
-    control_state_ == Status::STATE_ERROR ||
-    (dxl_state_watchdog_ && dxl_state_watchdog_->is_timed_out());
-  const bool teleop = control_source_ == Status::CONTROL_SOURCE_TELEOP;
-  const std::string mode = error ? "error" : control_source_;
-  const std::string led_state = mode + (!error && teleop ?
-    ":" + joystick_mode_ + ":" + active_arms_ : "");
-  if (led_state == last_mode_led_ || !led_client_->service_is_ready()) {
-    return;
-  }
-  bool sent = false;
-  if (error) {
-    sent = set_led_color(255, 0, 0, LedMode::RGB_BLINK);
-  } else if (mode == Status::CONTROL_SOURCE_STARTING) {
-    sent = set_led_color(0, 0, 255, LedMode::RGB_BREATHE);
-  } else if (mode == Status::CONTROL_SOURCE_SWITCHING) {
-    sent = set_led_color(128, 0, 255, LedMode::RGB_BLINK);
-  } else if (mode == Status::CONTROL_SOURCE_MODEL_ACTION) {
-    sent = set_led_color(0, 255, 255, LedMode::RGB_BREATHE);
-  } else if (teleop) {
-    // The joystick publishes arm_control for the non-swerve (head control) mode.
-    const uint32_t blue = joystick_mode_ == "swerve" ? 0 : 255;
-    const bool left_active = active_arms_ == Status::ARMS_LEFT || active_arms_ == Status::ARMS_BOTH;
-    const bool right_active = active_arms_ == Status::ARMS_RIGHT ||
-      active_arms_ == Status::ARMS_BOTH;
-    sent = set_led_values(
-      255, 255, blue, 255, 255, blue,
-      left_active ? LedMode::RGB : LedMode::RGB_BREATHE,
-      right_active ? LedMode::RGB : LedMode::RGB_BREATHE);
-  } else {
-    // None or an unknown source must never imply that model control is ready.
-    sent = set_led_color(0, 0, 32, LedMode::RGB);
-  }
-  if (sent) {pending_mode_led_ = led_state;}
+  return complete;
 }
 
-bool FfwRobotManager::set_led_values(const std::vector<uint32_t> & values)
+void FfwRobotManager::start_arm_watchdog()
 {
-  if (!led_client_) {
-    RCLCPP_ERROR(get_node()->get_logger(), "LED service client not available");
-    return false;
-  }
-
-  static const std::vector<std::string> led_items = {
-    "Neopixel_Head_Left_Red",
-    "Neopixel_Head_Left_Green",
-    "Neopixel_Head_Left_Blue",
-    "Neopixel_Head_Right_Red",
-    "Neopixel_Head_Right_Green",
-    "Neopixel_Head_Right_Blue",
-    "Neopixel_Head_Left_Mode",
-    "Neopixel_Head_Right_Mode"
-  };
-
-  if (values.size() != led_items.size()) {
-    RCLCPP_ERROR(get_node()->get_logger(), "LED values size mismatch: expected %zu, got %zu",
-        led_items.size(), values.size());
-    return false;
-  }
-
-  // Send all LED requests asynchronously without blocking
-  for (size_t i = 0; i < led_items.size(); ++i) {
-    auto request = std::make_shared<dynamixel_interfaces::srv::SetDataToDxl::Request>();
-    request->id = 91;  // LED is on ID 91
-    request->item_name = led_items[i];
-    request->item_data = values[i];
-
-    led_requests_.push_back(led_client_->async_send_request(request));
-  }
-  led_deadline_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
-  return true;
-}
-
-bool FfwRobotManager::set_led_values(const LedValues & led_values)
-{
-  // Convert struct to vector and call the original function
-  std::vector<uint32_t> values = {
-    led_values.left_red,
-    led_values.left_green,
-    led_values.left_blue,
-    led_values.right_red,
-    led_values.right_green,
-    led_values.right_blue,
-    static_cast<uint32_t>(led_values.left_mode),
-    static_cast<uint32_t>(led_values.right_mode)
-  };
-
-  return set_led_values(values);
-}
-
-bool FfwRobotManager::set_led_values(
-  uint32_t left_red, uint32_t left_green, uint32_t left_blue,
-  uint32_t right_red, uint32_t right_green, uint32_t right_blue,
-  uint32_t left_mode, uint32_t right_mode)
-{
-  // Create LedValues struct and call the struct-based function
-  LedValues led_values(left_red, left_green, left_blue, right_red, right_green, right_blue,
-    left_mode, right_mode);
-  return set_led_values(led_values);
-}
-
-bool FfwRobotManager::set_led_values(
-  uint32_t left_red, uint32_t left_green, uint32_t left_blue,
-  uint32_t right_red, uint32_t right_green, uint32_t right_blue,
-  LedMode left_mode, LedMode right_mode)
-{
-  // Create LedValues struct and call the struct-based function
-  LedValues led_values(left_red, left_green, left_blue, right_red, right_green, right_blue,
-    left_mode, right_mode);
-  return set_led_values(led_values);
-}
-
-bool FfwRobotManager::set_led_color(uint32_t red, uint32_t green, uint32_t blue, uint32_t mode)
-{
-  // Create LedValues struct with same color for both heads
-  LedValues led_values(red, green, blue, mode);
-  return set_led_values(led_values);
-}
-
-bool FfwRobotManager::set_led_color(uint32_t red, uint32_t green, uint32_t blue, LedMode mode)
-{
-  // Create LedValues struct with same color for both heads
-  LedValues led_values(red, green, blue, mode);
-  return set_led_values(led_values);
-}
-
-void FfwRobotManager::setup_watchdogs()
-{
-  // Watchdog for /ffw_follower/dxl_state
-  dxl_state_watchdog_ = std::make_unique<TopicWatchdog<dynamixel_interfaces::msg::DynamixelState>>(
-    get_node().get(),
-    "/ffw_follower/dxl_state",
-    std::chrono::milliseconds(500),
-    [this]() {
-      update_mode_led();
-    }
-  );
+  // The normal controller executor delivers diagnostics. Never spin inside update().
+  watchdog_ = std::make_shared<ArmWatchdog>(monitored_arm_, steady_ms());
+  arm_health_ = get_node()->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
+    "/diagnostics", rclcpp::QoS(10).best_effort().durability_volatile(),
+    [watchdog = watchdog_, clock = get_node()->get_clock()](
+      const diagnostic_msgs::msg::DiagnosticArray & msg) {
+      watchdog->observe(msg, steady_ms(), clock->now().nanoseconds());
+    });
 }
 
 void FfwRobotManager::setup_battery_monitoring()
 {
+  battery_publishers_.clear();
+  battery_configurations_.clear();
   // Create robot type configuration
   robot_type_ = create_robot_type(params_.ffw_type);
   if (!robot_type_) {
@@ -477,7 +304,6 @@ void FfwRobotManager::setup_battery_monitoring()
     battery_configurations_ = robot_type_->get_battery_configurations();
 
     // Create battery state publishers dynamically
-    battery_publishers_.clear();
     for (const auto & battery_config : battery_configurations_) {
       auto publisher = get_node()->create_publisher<sensor_msgs::msg::BatteryState>(
         battery_config.topic_name, 10);
@@ -499,6 +325,18 @@ void FfwRobotManager::setup_battery_monitoring()
   }
 }
 
+int64_t FfwRobotManager::observe_device_ticks(int64_t now_ms)
+{
+  int64_t progress_ms = now_ms;
+  for (auto & device : device_ticks_) {
+    const auto tick = state_interfaces_[device.index].get_optional();
+    device.new_sample = tick && advance_tick(*tick, device.previous_tick);
+    if (device.new_sample) {device.last_progress_ms = now_ms;}
+    progress_ms = std::min(progress_ms, device.last_progress_ms);
+  }
+  return progress_ms;
+}
+
 void FfwRobotManager::update_battery_states()
 {
   if (!battery_monitoring_enabled_) {
@@ -508,6 +346,9 @@ void FfwRobotManager::update_battery_states()
   // Update all batteries dynamically
   for (size_t i = 0; i < battery_configurations_.size() && i < battery_publishers_.size(); ++i) {
     const auto & battery_config = battery_configurations_[i];
+    // DHI holds its state handles during a failed group read. Never give
+    // an unchanged device sample a new publication timestamp.
+    if (require_device_ticks_ && !device_ticks_[i].new_sample) {continue;}
     auto & publisher = battery_publishers_[i];
 
     // Check if voltage index is valid (allow 0; ignore unset sentinel SIZE_MAX)
@@ -515,7 +356,7 @@ void FfwRobotManager::update_battery_states()
       battery_config.voltage_index < state_interfaces_.size())
     {
       auto voltage_opt = state_interfaces_[battery_config.voltage_index].get_optional();
-      if (voltage_opt.has_value()) {
+      if (voltage_opt && std::isfinite(*voltage_opt) && *voltage_opt > 0.0) {
         double voltage = voltage_opt.value();
         double soc_fraction = robot_type_->get_battery_model()->voltage_to_soc(voltage);
         // Prefer explicit frame_id from BatteryInfo when provided; otherwise derive

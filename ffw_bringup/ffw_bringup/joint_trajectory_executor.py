@@ -103,6 +103,7 @@ class JointTrajectoryExecutor(Node):
         self.reached_target = False
         self.num_points = 100  # Number of points for smooth trajectory
         self.goal_handle = None
+        self._send_goal_future = None
         self.last_status_time = 0.0
         self.status_interval = 1.0  # Log status every second
         self.current_step = 0
@@ -133,13 +134,21 @@ class JointTrajectoryExecutor(Node):
         self.get_logger().debug(f'Feedback: {feedback.actual.positions}')
 
     def goal_response_callback(self, future):
-        goal_handle = future.result()
-        if not goal_handle.accepted:
-            self.get_logger().info('Goal rejected :(')
+        try:
+            goal_handle = future.result()
+        except Exception as error:
+            self.get_logger().error(f'Goal request failed: {error}')
+            self.shutdown_node(1)
             return
 
-        self.get_logger().info('Goal accepted :)')
+        if not goal_handle.accepted:
+            self.get_logger().error('Goal rejected')
+            self.shutdown_node(1)
+            return
+
         self.goal_handle = goal_handle
+        self._send_goal_future = None
+        self.get_logger().info('Goal accepted')
 
     def joint_state_callback(self, msg):
         if set(self.joint_names).issubset(set(msg.name)):
@@ -150,7 +159,8 @@ class JointTrajectoryExecutor(Node):
                 msg.velocity[msg.name.index(j)] for j in self.joint_names
             ]
 
-            # Check if current step has reached its target
+            if self._send_goal_future is not None:
+                return
             if self.goal_handle is None:
                 if self.current_step < len(self.positions_list):
                     target_positions = self.get_step_target_positions()
@@ -175,6 +185,7 @@ class JointTrajectoryExecutor(Node):
                     self._send_goal_future.add_done_callback(
                         self.goal_response_callback
                     )
+                return
 
             # Check if current step has reached its target
             if self.check_step_completion():
@@ -190,12 +201,12 @@ class JointTrajectoryExecutor(Node):
                         self.shutdown_node()
                         return
 
-    def shutdown_node(self):
+    def shutdown_node(self, exit_code=0):
         if self.goal_handle:
             self.goal_handle.cancel_goal_async()
         self.destroy_node()
         rclpy.shutdown()
-        sys.exit(0)
+        sys.exit(exit_code)
 
     def angle_to_radian(self, angle):
         return angle * math.pi / 180

@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="../public_dhi_parameters.xacro"/>
   <xacro:macro name="w1_follower_system" params="use_sim:=^|false use_mock_hardware:=^|false mock_sensor_commands:=^|false">
     <ros2_control name="w1_follower" type="system" is_async="true">
       <xacro:if value="$(arg use_sim)">
@@ -12,6 +13,10 @@
       </xacro:if>
       <xacro:unless value="$(arg use_sim)">
         <hardware>
+          <xacro:if value="$(optenv AI_WORKER_DHI2 false)">
+            <param name="diagnostics_enabled">true</param>
+            <param name="ffw_watchdog_source">true</param>
+          </xacro:if>
           <xacro:if value="${use_mock_hardware}">
             <plugin>mock_components/GenericSystem</plugin>
             <param name="mock_sensor_commands">${mock_sensor_commands}</param>
@@ -25,11 +30,8 @@
             <param name="number_of_joints">19</param>
             <param name="number_of_transmissions">19</param>
             <param name="disable_torque_at_init">true</param>
-            <param name="dynamixel_state_pub_msg_name">ffw_follower/dxl_state</param>
-            <param name="get_dynamixel_data_srv_name">dynamixel_hardware_interface/get_dxl_data</param>
-            <param name="set_dynamixel_data_srv_name">dynamixel_hardware_interface/set_dxl_data</param>
-            <param name="reboot_dxl_srv_name">dynamixel_hardware_interface/reboot_dxl</param>
-            <param name="set_dxl_torque_srv_name">dynamixel_hardware_interface/set_dxl_torque</param>
+            <xacro:ffw_public_dhi_parameters prefix="dynamixel_hardware_interface"
+                torque_prefix="dynamixel_hardware_interface" state_prefix="ffw_follower"/>
           </xacro:unless>
         </hardware>
       </xacro:unless>
@@ -157,6 +159,11 @@
         <state_interface name="Present Velocity"/>
         <state_interface name="Present Current"/>
         <state_interface name="Error Code"/>
+        <xacro:if value="$(optenv AI_WORKER_DHI2 false)">
+          <xacro:unless value="${use_mock_hardware or use_sim}">
+            <state_interface name="Realtime Tick"/>
+          </xacro:unless>
+        </xacro:if>
         <param name="Drive Mode">69</param>
         <param name="Operating Mode">3</param>
         <param name="Return Delay Time">0</param>

@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="../public_dhi_parameters.xacro"/>
   <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/ffw_bh5_follower.joints.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/ros2_control/$(arg hand_left)/hx5_d20_left.joints.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/ros2_control/$(arg hand_right)/hx5_d20_right.joints.xacro" />
@@ -13,6 +14,10 @@
       </xacro:if>
       <xacro:unless value="$(arg use_sim)">
         <hardware>
+          <xacro:if value="$(optenv AI_WORKER_DHI2 false)">
+            <param name="diagnostics_enabled">true</param>
+            <param name="diagnostics_device_scope">direct_motors</param>
+          </xacro:if>
           <xacro:if value="${use_mock_hardware}">
             <plugin>mock_components/GenericSystem</plugin>
             <param name="mock_sensor_commands">${mock_sensor_commands}</param>
@@ -26,11 +31,7 @@
             <param name="number_of_joints">57</param>
             <param name="number_of_transmissions">57</param>
             <param name="disable_torque_at_init">true</param>
-            <param name="dynamixel_state_pub_msg_name">dynamixel_hardware_interface/dxl_state</param>
-            <param name="get_dynamixel_data_srv_name">dynamixel_hardware_interface/get_dxl_data</param>
-            <param name="set_dynamixel_data_srv_name">dynamixel_hardware_interface/set_dxl_data</param>
-            <param name="reboot_dxl_srv_name">dynamixel_hardware_interface/reboot_dxl</param>
-            <param name="set_dxl_torque_srv_name">dynamixel_hardware_interface/set_dxl_torque</param>
+            <xacro:ffw_public_dhi_parameters prefix="dynamixel_hardware_interface" torque_prefix="dynamixel_hardware_interface"/>
           </xacro:unless>
         </hardware>
       </xacro:unless>

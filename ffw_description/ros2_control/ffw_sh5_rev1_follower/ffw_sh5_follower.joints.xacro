@@ -136,6 +136,9 @@
       <state_interface name="Present Current"/>
       <state_interface name="Error Code"/>
       <state_interface name="Present Input Voltage"/>
+      <xacro:if value="${dhi2_gpio_led and not use_mock_hardware and not use_sim}">
+        <state_interface name="Realtime Tick"/>
+      </xacro:if>
       <param name="Drive Mode">69</param>
       <param name="Operating Mode">3</param>
       <param name="Return Delay Time">0</param>
@@ -498,6 +501,9 @@
       <state_interface name="Present Current"/>
       <state_interface name="Hardware Error Status"/>
       <state_interface name="Present Input Voltage"/>
+      <xacro:if value="${dhi2_gpio_led and not use_mock_hardware and not use_sim}">
+        <state_interface name="Realtime Tick"/>
+      </xacro:if>
       <param name="Drive Mode">5</param>
       <param name="Operating Mode">3</param>
       <param name="Return Delay Time">0</param>

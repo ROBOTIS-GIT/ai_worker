@@ -1,0 +1,20 @@
+"":
+  log-base: /work/ai_worker/log
+build:
+  base-paths: &sources
+    - /work/ai_worker/src/DynamixelSDK/ros/dynamixel_sdk
+    - /work/ai_worker/src/dynamixel_hardware_interface
+    - /work/ai_worker/src/ai_worker
+  build-base: /work/ai_worker/build
+  install-base: /work/ai_worker/install
+  merge-install: true
+  symlink-install: true
+  executor: sequential
+  cmake-args:
+    - -DCMAKE_BUILD_TYPE=Release
+test:
+  base-paths: *sources
+  build-base: /work/ai_worker/build
+  install-base: /work/ai_worker/install
+  merge-install: true
+  executor: sequential

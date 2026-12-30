@@ -10,11 +10,9 @@ set(THIS_PACKAGE_INCLUDE_DEPENDS
   controller_interface
   hardware_interface
   pluginlib
-  std_srvs
-  std_msgs
-  dynamixel_hardware_interface
-  dynamixel_interfaces
+  diagnostic_msgs
   robotis_interfaces
+  std_msgs
   sensor_msgs
   generate_parameter_library
 )
@@ -45,11 +43,10 @@ target_link_libraries(ffw_robot_manager PUBLIC
   ffw_robot_manager_parameters
   pluginlib::pluginlib
   rclcpp::rclcpp
-  ${dynamixel_hardware_interface_TARGETS}
-  ${std_srvs_TARGETS}
-  ${std_msgs_TARGETS}
-  ${dynamixel_interfaces_TARGETS}
+  ${diagnostic_msgs_TARGETS}
   ${robotis_interfaces_TARGETS}
+  ${std_msgs_TARGETS}
+  hardware_interface::hardware_interface
   ${sensor_msgs_TARGETS}
 )
 
@@ -75,6 +72,19 @@ install(
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
 )
+
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_arm_watchdog test/test_arm_watchdog.cpp)
+  target_include_directories(test_arm_watchdog PRIVATE src)
+  target_compile_features(test_arm_watchdog PRIVATE cxx_std_17)
+  target_link_libraries(test_arm_watchdog ${diagnostic_msgs_TARGETS})
+
+  ament_add_gtest(test_head_led test/test_head_led.cpp)
+  target_include_directories(test_head_led PRIVATE include)
+  target_compile_features(test_head_led PRIVATE cxx_std_17)
+  target_link_libraries(test_head_led ${robotis_interfaces_TARGETS})
+endif()
 
 ament_export_targets(export_ffw_robot_manager HAS_LIBRARY_TARGET)
 ament_export_dependencies(${THIS_PACKAGE_INCLUDE_DEPENDS})

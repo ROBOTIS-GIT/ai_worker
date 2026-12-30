@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:macro name="ffw_sg2_base_system" params="use_sim:=^|false use_mock_hardware:=^|false mock_sensor_commands:=^|false">
+  <xacro:include filename="../public_dhi_parameters.xacro"/>
+  <xacro:macro name="ffw_sg2_base_system" params="use_sim:=^|false use_mock_hardware:=^|false mock_sensor_commands:=^|false publish_diagnostics:=false">
     <ros2_control name="ffw_sg2_base" type="system" is_async="true">
       <xacro:if value="$(arg use_sim)">
         <hardware>
@@ -9,6 +10,9 @@
       </xacro:if>
       <xacro:unless value="$(arg use_sim)">
         <hardware>
+          <xacro:if value="${publish_diagnostics}">
+            <param name="diagnostics_enabled">true</param>
+          </xacro:if>
           <xacro:if value="${use_mock_hardware}">
             <plugin>mock_components/GenericSystem</plugin>
             <param name="mock_sensor_commands">${mock_sensor_commands}</param>
@@ -22,11 +26,7 @@
             <param name="number_of_joints">3</param>
             <param name="number_of_transmissions">3</param>
             <param name="disable_torque_at_init">true</param>
-            <param name="dynamixel_state_pub_msg_name">ffw_base/dxl_state</param>
-            <param name="get_dynamixel_data_srv_name">ffw_base/get_dxl_data</param>
-            <param name="set_dynamixel_data_srv_name">ffw_base/set_dxl_data</param>
-            <param name="reboot_dxl_srv_name">ffw_base/reboot_dxl</param>
-            <param name="set_dxl_torque_srv_name">dynamixel_hardware_interface/set_dxl_torque</param>
+            <xacro:ffw_public_dhi_parameters prefix="ffw_base" torque_prefix="dynamixel_hardware_interface"/>
             <param name="error_timeout_ms">500</param>
           </xacro:unless>
         </hardware>

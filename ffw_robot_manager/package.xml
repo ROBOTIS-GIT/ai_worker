@@ -3,7 +3,7 @@
 <package format="3">
   <name>ffw_robot_manager</name>
   <version>2.5.3</version>
-  <description>ROS2 controller that logs GPIO Error Code and Hardware Error Status for all GPIO devices.</description>
+  <description>ROS 2 controller for battery feedback and diagnostic head LEDs.</description>
   <maintainer email="pyo@robotis.com">Pyo</maintainer>
   <license>Apache-2.0</license>
   <author email="wwj@robotis.com">Woojin Wie</author>
@@ -13,13 +13,12 @@
   <depend>controller_interface</depend>
   <depend>hardware_interface</depend>
   <depend>pluginlib</depend>
-  <depend>std_srvs</depend>
-  <depend>std_msgs</depend>
-  <depend>dynamixel_hardware_interface</depend>
   <depend>generate_parameter_library</depend>
-  <depend>dynamixel_interfaces</depend>
+  <depend>diagnostic_msgs</depend>
   <depend>robotis_interfaces</depend>
+  <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export>

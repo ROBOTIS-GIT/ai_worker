@@ -407,11 +407,13 @@
     port_name="$(arg port_name)"/>
 
   <xacro:ffw_sg2_base_system
+    publish_diagnostics="$(optenv AI_WORKER_DHI2 false)"
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>
 
   <xacro:ffw_sg2_sensor_system
+    publish_diagnostics="$(optenv AI_WORKER_DHI2 false)"
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>

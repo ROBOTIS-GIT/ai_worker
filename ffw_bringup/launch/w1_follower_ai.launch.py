@@ -19,7 +19,7 @@
 # W1 follower bringup uses its own arm geometry and control configuration.
 # It has no mobile base and uses a RealSense D455 head camera.
 
-from ffw_bringup.launch_utils import start_after_success
+from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, RegisterEventHandler
 from launch.actions import IncludeLaunchDescription, TimerAction
@@ -295,6 +295,7 @@ def generate_launch_description():
     return LaunchDescription(
         declared_arguments + [
             *teleoperation_start_handlers,
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
             control_node,
             robot_state_pub_node,
             joint_state_broadcaster_spawner,

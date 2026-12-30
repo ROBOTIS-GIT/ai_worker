@@ -17,10 +17,16 @@
 # Authors: Dongyun Kim
 
 
-from ffw_bringup.launch_utils import start_after_success
+import os
+import sys
+
+from ffw_bringup import w2_startup
+from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.actions import ExecuteProcess
 from launch.actions import IncludeLaunchDescription
+from launch.actions import OpaqueFunction
 from launch.actions import RegisterEventHandler
 from launch.actions import TimerAction
 from launch.conditions import IfCondition
@@ -37,6 +43,8 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
+    guarded = (os.getenv('AI_WORKER_DHI2') == 'true' and
+               os.getenv('AI_WORKER_DHI2_W2') == 'true')
     declared_arguments = [
         DeclareLaunchArgument('start_rviz', default_value='false',
                               description='Whether to execute rviz2'),
@@ -62,7 +70,7 @@ def generate_launch_description():
                               description='Use automatic assignment or the manual camera YAML.'),
         DeclareLaunchArgument('launch_lidar', default_value='true',
                               description='Whether to launch lidar.'),
-        DeclareLaunchArgument('init_position', default_value='true',
+        DeclareLaunchArgument('init_position', default_value='false' if guarded else 'true',
                               description='Whether to launch the init_position node.'),
         DeclareLaunchArgument('model', default_value='w2_follower',
                               description='Robot model name.'),
@@ -127,10 +135,16 @@ def generate_launch_description():
 
     robot_description = {'robot_description': robot_description_content}
 
+    control_parameters = [robot_description, controller_manager_config]
+    if guarded:
+        control_parameters.append({
+            'hardware_components_initial_state.unconfigured': list(w2_startup.COMPONENTS)
+        })
+
     control_node = Node(
         package='controller_manager',
         executable='ros2_control_node',
-        parameters=[robot_description, controller_manager_config],
+        parameters=control_parameters,
         output='both',
         condition=UnlessCondition(use_sim),
     )
@@ -404,8 +418,59 @@ def generate_launch_description():
         on_exit=start_after_success([robot_controller_spawner], teleoperation_node)),
         condition=UnlessCondition(init_position)))
 
+    if guarded:
+        gate = ExecuteProcess(
+            cmd=[sys.executable, '-m', 'ffw_bringup.w2_startup', 'activate'],
+            output='screen')
+        after_hardware = [
+            joint_state_broadcaster_spawner,
+            robot_controller_spawner,
+            swerve_steering_initial_position_spawner,
+            swerve_drive_spawner_direct,
+            camera_timer_20s,
+            camera_timer_10s,
+            lidar_timer_20s,
+            lidar_timer_10s,
+            head_eef_tracker_node,
+            dual_laser_merger_node,
+        ]
+
+        def begin(context):
+            return after_hardware if IfCondition(use_sim).evaluate(context) else [gate]
+
+        def on_gate_exit(event, context):
+            if context.is_shutdown:
+                return []
+            if event.returncode != 0:
+                raise RuntimeError('W2 hardware startup failed. No controllers will be spawned.')
+            return after_hardware
+
+        def check_process(event, context):
+            if not context.is_shutdown and (event.action == control_node or event.returncode):
+                raise RuntimeError('W2 control process exited unexpectedly. Stopping launch.')
+            return []
+
+        watched = [control_node, joint_state_broadcaster_spawner, robot_controller_spawner,
+                   swerve_drive_spawner_direct, swerve_steering_initial_position_spawner,
+                   swerve_drive_spawner]
+        return LaunchDescription(declared_arguments + [
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
+            OpaqueFunction(function=w2_startup.preflight, condition=UnlessCondition(use_sim)),
+            *[RegisterEventHandler(OnProcessExit(target_action=proc, on_exit=check_process))
+              for proc in watched],
+            *teleoperation_start_handlers,
+            init_position_event_handler,
+            swerve_controller_switch_event_handler,
+            delay_rviz_after_joint_state_broadcaster_spawner,
+            RegisterEventHandler(OnProcessExit(target_action=gate, on_exit=on_gate_exit)),
+            control_node,
+            robot_state_pub_node,
+            OpaqueFunction(function=begin),
+        ])
+
     return LaunchDescription(
         declared_arguments + [
+            robot_manager_preflight(controller_manager_config, UnlessCondition(use_sim)),
             *teleoperation_start_handlers,
             control_node,
             robot_state_pub_node,
