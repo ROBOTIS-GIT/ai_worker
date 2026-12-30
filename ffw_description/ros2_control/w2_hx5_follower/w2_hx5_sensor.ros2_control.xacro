@@ -1,8 +1,13 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="../head_led.xacro"/>
   <xacro:macro name="w2_hx5_sensor_system" params="use_mock_hardware:=^|false mock_sensor_commands:=^|false">
     <ros2_control name="w2_hx5_sensor" type="system" is_async="${'false' if use_mock_hardware else 'true'}">
       <hardware>
+        <xacro:if value="${dhi2_gpio_led}">
+          <param name="diagnostics_enabled">true</param>
+          <param name="on_change_byte_gpio">led</param>
+        </xacro:if>
         <xacro:if value="${use_mock_hardware}">
           <plugin>mock_components/GenericSystem</plugin>
           <param name="mock_sensor_commands">${mock_sensor_commands}</param>
@@ -17,11 +22,7 @@
           <param name="number_of_joints">0</param>
           <param name="number_of_transmissions">0</param>
           <param name="disable_torque_at_init">true</param>
-          <param name="dynamixel_state_pub_msg_name">ffw_sensor/dxl_state</param>
-          <param name="get_dynamixel_data_srv_name">ffw_sensor/get_dxl_data</param>
-          <param name="set_dynamixel_data_srv_name">ffw_sensor/set_dxl_data</param>
-          <param name="reboot_dxl_srv_name">ffw_sensor/reboot_dxl</param>
-          <param name="set_dxl_torque_srv_name">ffw_sensor/set_dxl_torque</param>
+          <xacro:ffw_public_dhi_parameters prefix="ffw_sensor" torque_prefix="ffw_sensor"/>
         </xacro:unless>
       </hardware>
 
@@ -51,11 +52,8 @@
           <state_interface name="IMU GYRO Y"/>
           <state_interface name="IMU GYRO Z"/>
         </gpio>
-        <gpio name="led">
-          <param name="type">controller</param>
-          <param name="ID">91</param>
-        </gpio>
       </xacro:unless>
+      <xacro:ffw_head_led_gpio enabled="${dhi2_gpio_led}"/>
 
     </ros2_control>
   </xacro:macro>

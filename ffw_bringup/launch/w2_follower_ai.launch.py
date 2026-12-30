@@ -48,6 +48,9 @@ def generate_launch_description():
     guarded = (os.getenv('AI_WORKER_DHI2') == 'true' and
                os.getenv('AI_WORKER_DHI2_W2') == 'true')
     declared_arguments = [
+        DeclareLaunchArgument(
+            'cyclo_status', default_value='false', choices=['true', 'false'],
+            description='Publish W2 state through the shared Cyclo broadcaster.'),
         DeclareLaunchArgument('start_rviz', default_value='false',
                               description='Whether to execute rviz2'),
         DeclareLaunchArgument('use_sim', default_value='false',
@@ -135,7 +138,8 @@ def generate_launch_description():
         FindPackageShare('ffw_description'), 'rviz', 'w2.rviz'
     ])
 
-    robot_description = {'robot_description': robot_description_content}
+    description = ParameterValue(robot_description_content, value_type=str)
+    robot_description = {'robot_description': description}
 
     control_parameters = [robot_description, controller_manager_config]
     if guarded:
@@ -420,6 +424,19 @@ def generate_launch_description():
         target_action=robot_controller_spawner,
         on_exit=start_after_success([robot_controller_spawner], teleoperation_node)),
         condition=UnlessCondition(init_position)))
+
+    def prepare_status(context):
+        if not guarded or IfCondition(use_sim).evaluate(context) or IfCondition(
+                use_mock_hardware).evaluate(context):
+            raise RuntimeError('Cyclo Status requires guarded W2 DHI 2 hardware')
+        from ffw_bringup.w2_status import broadcaster
+        status = broadcaster(description.evaluate(context), 'w2_follower')
+        return [RegisterEventHandler(OnProcessExit(
+            target_action=robot_controller_spawner,
+            on_exit=start_after_success([robot_controller_spawner], status)))]
+
+    declared_arguments.append(OpaqueFunction(
+        function=prepare_status, condition=IfCondition(LaunchConfiguration('cyclo_status'))))
 
     if guarded:
         gate = ExecuteProcess(

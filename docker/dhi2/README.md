@@ -212,3 +212,26 @@ shutdown behavior. Use `/joint_states`, `/dynamic_joint_states` and
 `/diagnostics` for the feedback they expose.
 
 The G40 IMU accelerometer and gyro axes exposed through `/dynamic_joint_states` carry raw 16-bit values on SH5, SG2, W2 and the standalone base. Interpret the six axes as signed 16-bit samples when decoding negative values.
+
+### W2 diagnostics and automatic tool selection
+
+Install the shared cyclo_diagnostics package from the same Cyclo Status
+revision as the observer and source its overlay. Both w2_follower_ai and
+w2_hx5_follower_ai accept cyclo_status:=true (default false). Use the existing
+guarded DHI 2 hardware environment for the chosen model. W2 gripper startup
+requires AI_WORKER_DHI2=true and AI_WORKER_DHI2_W2=true. Mock and simulated
+hardware cannot publish through this option.
+
+The launch checks both wrist attachments, the DHI resources and diagnostics
+settings in the expanded robot description before hardware startup. It starts
+the shared state broadcaster only after the main controller spawner succeeds.
+The Web service remains external. Keep Status in the same domain and namespace
+as robot_description and diagnostics, using either bundled W2 observer preset.
+No per-swap Status YAML edit is required. The running URDF describes the
+configured tools and cannot verify the physical installation.
+
+Use w2_follower_ai for two HX2 D1 grippers and w2_hx5_follower_ai for two
+HX5 D20 Rev3 hands. Mixed hardware needs a corresponding control layout and
+publisher profile before bringup. The FFW15 preflight still requires two HX5
+hands. Run the setup-only tests in a sourced Jazzy workspace with
+python3 -m pytest ffw_bringup/test/test_w2_status.py.

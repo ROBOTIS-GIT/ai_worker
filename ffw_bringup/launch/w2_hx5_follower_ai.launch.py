@@ -16,7 +16,13 @@
 #
 # Authors: Dongyun Kim, Hyunwoo Nam
 
+import os
+import sys
+
+from ffw_bringup import w2_startup
 from launch import LaunchDescription
+from launch.actions import EmitEvent
+from launch.events import Shutdown
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, GroupAction
 from launch.actions import IncludeLaunchDescription, LogInfo, OpaqueFunction
 from launch.actions import RegisterEventHandler, TimerAction
@@ -27,6 +33,8 @@ from launch.substitutions import Command, FindExecutable, LaunchConfiguration, P
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
 from launch_ros.substitutions import FindPackageShare
+
+from ffw_bringup.launch_utils import managed_controllers, validate_robot_manager_config
 
 
 def generate_launch_description():
@@ -79,6 +87,9 @@ def generate_launch_description():
             choices=['w2_hx5_follower', 'w2_hx5_follower_smooth'],
             description='Follower actuator profile.',
         ),
+        DeclareLaunchArgument(
+            'cyclo_status', default_value='false', choices=['true', 'false'],
+            description='Publish read-only W2 HX5 state with the shared Cyclo broadcaster.'),
         OpaqueFunction(function=launch_setup),
     ])
 
@@ -133,8 +144,19 @@ def launch_setup(context):
     description = FindPackageShare('ffw_description')
     bringup = FindPackageShare('ffw_bringup')
     config = PathJoinSubstitution([bringup, 'config', model])
-    positions = PathJoinSubstitution([config, LaunchConfiguration('init_position_file')])
-
+    controller_config = PathJoinSubstitution([config, 'w2_hx5_follower_ai_hardware_controller.yaml'])
+    if not simulated:
+        validate_robot_manager_config(controller_config.perform(context))
+    mock = IfCondition(LaunchConfiguration('use_mock_hardware')).evaluate(context)
+    dhi2 = os.getenv('AI_WORKER_DHI2', '').lower() in ('true', '1')
+    guarded = dhi2 and not simulated and not mock
+    publish = IfCondition(LaunchConfiguration('cyclo_status')).evaluate(context)
+    status = None
+    if publish:
+        if simulated or mock or not dhi2:
+            raise RuntimeError('W2 HX5 Cyclo Status requires DHI 2 hardware state interfaces')
+        if any(hand.perform(context) != 'hx5_d20_rev3' for hand in (hand_left, hand_right)):
+            raise RuntimeError('The W2 HX5 diagnostics profile requires two HX5 D20 Rev3 hands')
     xacro = Command([
         FindExecutable(name='xacro'), ' ',
         PathJoinSubstitution([description, 'urdf', model, 'w2_hx5_follower.urdf.xacro']),
@@ -147,6 +169,21 @@ def launch_setup(context):
         ' mock_sensor_commands:=', LaunchConfiguration('mock_sensor_commands'),
         ' ros2_control_type:=', LaunchConfiguration('ros2_control_type'),
     ])
+    if publish:
+        from ffw_bringup.w2_status import broadcaster
+        xacro = xacro.perform(context)
+        status = broadcaster(xacro, 'w2_hx5_follower')
+    if guarded:
+        w2_startup.preflight(context)
+    if (not simulated and not mock and
+            os.getenv('AI_WORKER_W2_HX5_PREFLIGHT', '').lower() in ('true', '1')):
+        if any(hand.perform(context) != 'hx5_d20_rev3' for hand in (hand_left, hand_right)):
+            raise RuntimeError('The site preflight requires two HX5 D20 Rev3 hands')
+        from ffw_bringup.w2_hx5_preflight import preflight
+        port_lock = preflight(LaunchConfiguration('port_name').perform(context))
+        context.extend_globals({'w2_hx5_port_lock': port_lock})
+    positions = PathJoinSubstitution([config, LaunchConfiguration('init_position_file')])
+
     robot_description = {'robot_description': ParameterValue(xacro, value_type=str)}
     actions = [
         Node(
@@ -160,9 +197,11 @@ def launch_setup(context):
             package='controller_manager', executable='ros2_control_node', output='both',
             parameters=[
                 robot_description,
-                PathJoinSubstitution([config, 'w2_hx5_follower_ai_hardware_controller.yaml']),
+                controller_config,
                 PathJoinSubstitution([common_config, [hand_left, '_left_controllers.yaml']]),
                 PathJoinSubstitution([common_config, [hand_right, '_right_controllers.yaml']]),
+                *([{'hardware_components_initial_state.unconfigured':
+                    list(w2_startup.HX5_COMPONENTS)}] if guarded else []),
             ],
         ))
 
@@ -184,8 +223,8 @@ def launch_setup(context):
         steering if initialize else drive,
     ]
     if not simulated:
-        controller_names.extend([
-            'pressure_l_broadcaster', 'pressure_r_broadcaster', 'ffw_robot_manager',
+        controller_names = managed_controllers([
+            *controller_names, 'pressure_l_broadcaster', 'pressure_r_broadcaster',
         ])
 
     controllers = Node(
@@ -246,7 +285,27 @@ def launch_setup(context):
         parameters=[ParameterFile(teleop_config, allow_substs=True), {'use_sim_time': simulated}],
     )
     actions.extend(after_success(ready, teleoperation))
-    actions.append(joint_states)
+    if status is not None:
+        # A diagnostic spawner failure must never trigger homing or hold up controller startup.
+        actions.extend(after_success([controllers], status))
+    if guarded:
+        activate = ExecuteProcess(
+            cmd=[sys.executable, '-m', 'ffw_bringup.w2_startup', 'activate-hx5'],
+            output='screen',
+        )
+
+        def activated(event, _context):
+            if event.returncode != 0:
+                return [EmitEvent(event=Shutdown(
+                    reason='W2 HX5 hardware activation failed. Controllers were not started.'))]
+            return [joint_states]
+
+        actions.extend([
+            RegisterEventHandler(OnProcessExit(target_action=activate, on_exit=activated)),
+            activate,
+        ])
+    else:
+        actions.append(joint_states)
 
     delay = 20.0 if initialize else 10.0
     if not simulated and IfCondition(LaunchConfiguration('launch_cameras')).evaluate(context):

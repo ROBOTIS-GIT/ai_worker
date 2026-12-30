@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="../public_dhi_parameters.xacro"/>
   <xacro:include filename="$(find ffw_description)/ros2_control/$(arg model)/w2_hx5_follower.joints.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/ros2_control/$(arg hand_left)/hx5_d20_left.joints.xacro" />
   <xacro:include filename="$(find robotis_hand_description)/ros2_control/$(arg hand_right)/hx5_d20_right.joints.xacro" />
@@ -13,6 +14,14 @@
       </xacro:if>
       <xacro:unless value="${use_sim}">
         <hardware>
+          <xacro:if value="${dhi2_gpio_led}">
+            <param name="diagnostics_enabled">true</param>
+            <!-- Capture existing group failures without another serial reader. -->
+            <param name="diagnostics_response_evidence_enabled">true</param>
+            <param name="ffw_watchdog_source">true</param>
+            <!-- HX5 bridges and virtual GPIOs exceed DHI 2’s 32-device diagnostic limit. -->
+            <param name="diagnostics_device_scope">direct_motors</param>
+          </xacro:if>
           <xacro:if value="${use_mock_hardware}">
             <plugin>mock_components/GenericSystem</plugin>
             <param name="mock_sensor_commands">${mock_sensor_commands}</param>
@@ -26,11 +35,7 @@
             <param name="number_of_joints">60</param>
             <param name="number_of_transmissions">60</param>
             <param name="disable_torque_at_init">true</param>
-            <param name="dynamixel_state_pub_msg_name">ffw_follower/dxl_state</param>
-            <param name="get_dynamixel_data_srv_name">ffw_follower/get_dxl_data</param>
-            <param name="set_dynamixel_data_srv_name">ffw_follower/set_dxl_data</param>
-            <param name="reboot_dxl_srv_name">ffw_follower/reboot_dxl</param>
-            <param name="set_dxl_torque_srv_name">dynamixel_hardware_interface/set_dxl_torque</param>
+            <xacro:ffw_public_dhi_parameters prefix="ffw_follower" torque_prefix="dynamixel_hardware_interface"/>
           </xacro:unless>
         </hardware>
       </xacro:unless>

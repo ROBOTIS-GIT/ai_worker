@@ -39,6 +39,8 @@ def test_unsupported_torque_policy_fails_even_between_wildcard_sections(tmp_path
     ('w1_follower', 'w1_follower', '_smooth'),
     ('ffw_bg2_rev4_follower', 'ffw_bg2_follower', ''),
     ('ffw_bg2_rev4_follower', 'ffw_bg2_follower', '_smooth'),
+    ('w2_hx5_follower', 'w2_hx5_follower', ''),
+    ('w2_hx5_follower', 'w2_hx5_follower', '_smooth'),
     ('w2_follower', 'w2_follower', ''),
     ('w2_follower', 'w2_follower', '_smooth'),
     ('ffw_sg2_rev1_follower', 'ffw_sg2_follower', ''),
@@ -87,7 +89,12 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
     sensor, = [c for c in components if
                c.findtext("hardware/param[@name='on_change_byte_gpio']") == 'led']
     assert len(sensor.findall("gpio[@name='led']/command_interface")) == 8
-    assert len(sensor.findall("gpio[@name='imu']/state_interface")) == (9 if mobile else 0)
+    # W2 HX5 GenericSystem exposes the IMU as a sensor only. The physical
+    # DynamixelHardware path must additionally expose the corresponding GPIO.
+    imu_gpio = mobile and not (mock == 'true' and arm == 'w2_hx5_follower')
+    assert len(sensor.findall("gpio[@name='imu']/state_interface")) == (9 if imu_gpio else 0)
+    if arm == 'w2_hx5_follower':
+        assert len(sensor.findall("sensor[@name='imu']/state_interface")) == 9
     assert sensor.findtext("gpio[@name='led']/param[@name='ID']") == '91'
     ports = [c.findtext("hardware/param[@name='port_name']") for c in components]
     expected = {
@@ -96,7 +103,7 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
     }
     if mobile:
         expected.add('swerve_drive_controller')
-    if arm == 'ffw_sh5_follower':
+    if arm in ('ffw_sh5_follower', 'w2_hx5_follower'):
         expected.update({
             'hand_l_controller', 'hand_r_controller', 'effort_l_controller',
             'effort_r_controller', 'pressure_l_broadcaster', 'pressure_r_broadcaster',
@@ -109,7 +116,28 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
         for component in components:
             enabled, = component.findall("hardware/param[@name='diagnostics_enabled']")
             assert enabled.text == 'true'
+            evidence = component.findtext(
+                "hardware/param[@name='diagnostics_response_evidence_enabled']")
+            if component.get('name') == 'w2_hx5_follower':
+                assert evidence == 'true'
+            else:
+                assert evidence is None
             assert component.find('gpio/state_interface') is not None
+            # HealthChannel counts every distinct (comm_id, ID), including init-only
+            # GPIOs. An oversized reporter throws before the component can start.
+            direct = component.findtext(
+                "hardware/param[@name='diagnostics_device_scope']") == 'direct_motors'
+            devices = set()
+            for gpio in component.findall('gpio'):
+                if direct and gpio.findtext("param[@name='type']") != 'dxl':
+                    continue
+                device = gpio.findtext("param[@name='ID']")
+                devices.add((gpio.findtext("param[@name='comm_id']", device), device))
+            assert 0 < len(devices) <= 32
+            if component.get('name') == 'w2_hx5_follower':
+                assert direct
+                assert len(devices) == 20
+                assert all(comm == device for comm, device in devices)
         assert all(ports) and len(set(ports)) == len(ports)
 
     monkeypatch.delenv('AI_WORKER_DHI2')
@@ -117,6 +145,7 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
         assert component.find("hardware/param[@name='recovery_enabled']") is None
         assert component.find('gpio/' + tick) is None
         assert component.find("hardware/param[@name='ffw_watchdog_source']") is None
+        assert component.find("hardware/param[@name='diagnostics_response_evidence_enabled']") is None
         assert component.find("hardware/param[@name='on_change_byte_gpio']") is None
         if mock == 'false':
             assert component.find("hardware/param[@name='set_dxl_torque_srv_name']") is not None

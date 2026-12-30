@@ -11,6 +11,7 @@ import sys
 
 
 COMPONENTS = ('w2_sensor', 'w2_follower', 'w2_base')
+HX5_COMPONENTS = ('w2_hx5_sensor', 'w2_hx5_follower', 'w2_hx5_base')
 _MANAGER = '/controller_manager/'
 
 
@@ -47,7 +48,7 @@ def _check(node):
         raise RuntimeError('Existing controller manager or robot description. Stop it first.')
 
 
-def _activate(node):
+def _activate(node, components=COMPONENTS):
     from controller_manager_msgs.srv import ListHardwareComponents, SetHardwareComponentState
     from lifecycle_msgs.msg import State
     import rclpy
@@ -65,7 +66,7 @@ def _activate(node):
 
     def states():
         result = call(listing, ListHardwareComponents.Request())
-        if len(result.component) != len(COMPONENTS):
+        if len(result.component) != len(components):
             raise RuntimeError('Unexpected W2 hardware count')
         return {item.name: item.state.label for item in result.component}
 
@@ -82,13 +83,13 @@ def _activate(node):
 
     if not listing.wait_for_service(timeout_sec=15) or not setting.wait_for_service(timeout_sec=3):
         raise TimeoutError('W2 controller manager did not start')
-    expected = dict.fromkeys(COMPONENTS, 'unconfigured')
+    expected = dict.fromkeys(components, 'unconfigured')
     initial = states()
     if initial != expected:
         raise RuntimeError(f'Unexpected initial W2 components: {initial}')
     attempted = []
     try:
-        for name in COMPONENTS:
+        for name in components:
             attempted.append(name)
             change(name, 'active')
             expected[name] = 'active'
@@ -112,7 +113,11 @@ def main():
     """Use existing controller_manager services and exit before controllers start."""
     import rclpy
 
-    action = {'check': _check, 'activate': _activate}[sys.argv[1]]
+    action = {
+        'check': _check,
+        'activate': _activate,
+        'activate-hx5': lambda node: _activate(node, HX5_COMPONENTS),
+    }[sys.argv[1]]
     rclpy.init(args=[])
     node = rclpy.create_node('dhi2_w2_startup', start_parameter_services=False)
     try:
