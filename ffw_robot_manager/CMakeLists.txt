@@ -8,6 +8,8 @@ export_windows_symbols()
 set(THIS_PACKAGE_INCLUDE_DEPENDS
   rclcpp
   controller_interface
+  controller_manager_msgs
+  lifecycle_msgs
   hardware_interface
   pluginlib
   diagnostic_msgs
@@ -28,6 +30,7 @@ generate_parameter_library(ffw_robot_manager_parameters
 
 add_library(ffw_robot_manager SHARED
   src/ffw_robot_manager.cpp
+  src/bringup_readiness.cpp
   src/battery_model.cpp
   src/ubetter_battery_model.cpp
   src/robot_type.cpp
@@ -43,6 +46,8 @@ target_link_libraries(ffw_robot_manager PUBLIC
   ffw_robot_manager_parameters
   pluginlib::pluginlib
   rclcpp::rclcpp
+  ${controller_manager_msgs_TARGETS}
+  ${lifecycle_msgs_TARGETS}
   ${diagnostic_msgs_TARGETS}
   ${robotis_interfaces_TARGETS}
   ${std_msgs_TARGETS}
@@ -79,6 +84,10 @@ if(BUILD_TESTING)
   target_include_directories(test_arm_watchdog PRIVATE src)
   target_compile_features(test_arm_watchdog PRIVATE cxx_std_17)
   target_link_libraries(test_arm_watchdog ${diagnostic_msgs_TARGETS})
+
+  ament_add_gtest(test_bringup_readiness test/test_bringup_readiness.cpp)
+  target_include_directories(test_bringup_readiness PRIVATE src)
+  target_link_libraries(test_bringup_readiness ffw_robot_manager)
 
   ament_add_gtest(test_head_led test/test_head_led.cpp)
   target_include_directories(test_head_led PRIVATE include)

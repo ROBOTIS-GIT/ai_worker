@@ -17,6 +17,9 @@
           </xacro:if>
           <xacro:unless value="${use_mock_hardware}">
             <plugin>dynamixel_hardware_interface/DynamixelHardware</plugin>
+            <xacro:if value="${dhi2_gpio_led}">
+              <param name="diagnostics_enabled">true</param>
+            </xacro:if>
             <param name="port_name">/dev/ttyUSB0</param>
             <param name="baud_rate">4000000</param>
             <param name="dynamixel_model_folder">/param/dxl_model</param>

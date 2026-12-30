@@ -359,12 +359,15 @@
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>
 
+  <xacro:property name="mock_follower" value="$(arg use_mock_hardware)"/>
   <xacro:ffw_sg2_base_system
+    publish_diagnostics="${dhi2_gpio_led and not mock_follower}"
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>
 
   <xacro:ffw_sg2_sensor_system
+    publish_diagnostics="${dhi2_gpio_led and not mock_follower}"
     use_sim="$(arg use_sim)"
     use_mock_hardware="$(arg use_mock_hardware)"
     mock_sensor_commands="$(arg mock_sensor_commands)"/>

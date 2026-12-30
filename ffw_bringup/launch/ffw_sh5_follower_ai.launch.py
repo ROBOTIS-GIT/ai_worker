@@ -17,7 +17,9 @@
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
 from ffw_bringup.hand_selection import resolve_hand_models
-from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
+from ffw_bringup.launch_utils import (
+    managed_controllers, robot_manager_preflight, start_after_success,
+)
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import ExecuteProcess
@@ -198,17 +200,18 @@ def generate_launch_description():
             '--controller-ros-args',
             '-r /lift_controller/joint_trajectory:='
             '/leader/joystick_controller_right/joint_trajectory',
-            'arm_l_controller',
-            'arm_r_controller',
-            'head_controller',
-            'lift_controller',
-            'hand_l_controller',
-            'hand_r_controller',
-            'effort_l_controller',
-            'effort_r_controller',
-            'pressure_l_broadcaster',
-            'pressure_r_broadcaster',
-            'ffw_robot_manager',
+            *managed_controllers([
+                'arm_l_controller',
+                'arm_r_controller',
+                'head_controller',
+                'lift_controller',
+                'hand_l_controller',
+                'hand_r_controller',
+                'effort_l_controller',
+                'effort_r_controller',
+                'pressure_l_broadcaster',
+                'pressure_r_broadcaster',
+            ]),
         ],
         parameters=[robot_description],
     )

@@ -21,7 +21,9 @@ import os
 import sys
 
 from ffw_bringup import w2_startup
-from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
+from ffw_bringup.launch_utils import (
+    managed_controllers, robot_manager_preflight, start_after_success,
+)
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import ExecuteProcess
@@ -187,11 +189,12 @@ def generate_launch_description():
             '--controller-ros-args',
             '-r /lift_controller/joint_trajectory:='
             '/leader/joystick_controller_right/joint_trajectory',
-            'arm_l_controller',
-            'arm_r_controller',
-            'head_controller',
-            'lift_controller',
-            'ffw_robot_manager'
+            *managed_controllers([
+                'arm_l_controller',
+                'arm_r_controller',
+                'head_controller',
+                'lift_controller',
+            ]),
         ],
         parameters=[robot_description],
     )

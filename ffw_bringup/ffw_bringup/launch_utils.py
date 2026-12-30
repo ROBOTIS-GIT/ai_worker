@@ -16,6 +16,8 @@
 
 """Small helpers for follower command routing and successful startup sequencing."""
 
+import os
+
 from launch.actions import LogInfo, OpaqueFunction
 import yaml
 
@@ -23,6 +25,13 @@ import yaml
 def command_topic(group, legacy_topic):
     """Keep follower input topics compatible with existing publishers and datasets."""
     return legacy_topic
+
+
+def managed_controllers(controllers, manager='ffw_robot_manager'):
+    """Claim head GPIO before a later spawner failure can leave the old indication on."""
+    if os.environ.get('AI_WORKER_DHI2', '').lower() in ('true', '1'):
+        return [manager, *controllers]
+    return [*controllers, manager]
 
 
 def controller_remaps():

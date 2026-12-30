@@ -19,7 +19,7 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
-#include "arm_watchdog.hpp"
+#include "bringup_readiness.hpp"
 #include "hardware_interface/component_parser.hpp"
 
 namespace ffw_robot_manager
@@ -63,7 +63,9 @@ const
   }
   controller_interface::InterfaceConfiguration config;
   config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
-  for (const auto * item : led_items) {config.names.emplace_back(std::string("led/") + item);}
+  for (const auto * item : led_items) {
+    config.names.emplace_back(std::string("led/") + item);
+  }
   return config;
 }
 
@@ -91,12 +93,21 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
   }
 
   monitored_arm_.clear();
+  profile_.reset();
+  control_status_sub_.reset();
+  source_.reset();
+  auto profile = std::make_shared<BringupProfile>();
+  profile->hardware = params_.required_hardware;
+  profile->controllers = params_.required_controllers;
+  profile->startup_ms = params_.bringup_timeout_ms;
+  profile->indicate_errors = params_.set_led_error_on_error;
   require_device_ticks_ = false;
   size_t led_sources = 0;
   const auto & description = get_robot_description();
   if (!description.empty()) {
     try {
       for (const auto & hw : hardware_interface::parse_control_resources_from_urdf(description)) {
+        profile->buses.push_back(BringupReadiness::bus_for(hw));
         const auto & p = hw.hardware_parameters;
         const auto output = p.find("on_change_byte_gpio");
         if (output != p.end() && output->second == "led") {++led_sources;}
@@ -122,20 +133,24 @@ controller_interface::CallbackReturn FfwRobotManager::on_configure(
     return CallbackReturn::ERROR;
   }
 
-  joystick_mode_sub_.reset();
-  control_status_sub_.reset();
-  head_led_.reset();
   if (!monitored_arm_.empty()) {
-    head_led_ = std::make_shared<HeadLed>();
-    const auto qos = rclcpp::QoS(1).reliable().transient_local();
-    joystick_mode_sub_ = get_node()->create_subscription<std_msgs::msg::String>(
-      "/reference/joystick/mode", qos, [led = head_led_](const std_msgs::msg::String & msg) {
-        led->set_swerve(msg.data == "swerve");
-      });
-    using Status = robotis_interfaces::msg::ControlModeStatus;
-    control_status_sub_ = get_node()->create_subscription<Status>(
-      "/control/status", qos, [led = head_led_](const Status & msg) {
-        led->set_status(msg);
+    profile->arm = monitored_arm_;
+    if (require_device_ticks_ && !BringupReadiness::complete(*profile)) {
+      RCLCPP_ERROR(
+        get_node()->get_logger(),
+        "Incomplete bringup LED profile for %s. Ready indication is disabled.",
+        params_.ffw_type.c_str());
+    }
+    profile_ = std::move(profile);
+    // The manager is configured before Cyclo starts. Keep the subscription
+    // through deactivation so we never need to request a retained selection.
+    source_ = std::make_shared<ControlSource>();
+    control_status_sub_ = get_node()->create_subscription<HeadLed::Status>(
+      "/control/status", rclcpp::QoS(1).reliable().durability_volatile(),
+      [source = source_](const HeadLed::Status & msg, const rclcpp::MessageInfo & info) {
+        ControlSource::Gid gid{};
+        std::copy_n(info.get_rmw_message_info().publisher_gid.data, gid.size(), gid.begin());
+        source->observe(msg, gid);
       });
   }
   setup_battery_monitoring();
@@ -151,7 +166,7 @@ controller_interface::CallbackReturn FfwRobotManager::on_activate(
     for (size_t i = 0; i < led_items.size(); ++i) {
       const std::string name = std::string("led/") + led_items[i];
       const auto it = std::find_if(command_interfaces_.begin(), command_interfaces_.end(),
-        [&](const auto & handle) {return handle.get_name() == name;});
+          [&](const auto & handle) {return handle.get_name() == name;});
       if (it == command_interfaces_.end()) {
         RCLCPP_ERROR(get_node()->get_logger(), "Missing LED command interface %s", name.c_str());
         return CallbackReturn::ERROR;
@@ -194,15 +209,15 @@ controller_interface::CallbackReturn FfwRobotManager::on_activate(
     const auto count = state_interfaces_.size();
     if (device_ticks_.size() != (battery_monitoring_enabled_ ? 2u : 1u) ||
       std::any_of(device_ticks_.begin(), device_ticks_.end(),
-        [count](const auto & tick) {return tick.index >= count;}) ||
+      [count](const auto & tick) {return tick.index >= count;}) ||
       std::any_of(battery_configurations_.begin(), battery_configurations_.end(),
-        [count](const auto & b) {return b.voltage_index >= count;}))
+      [count](const auto & b) {return b.voltage_index >= count;}))
     {
       RCLCPP_ERROR(get_node()->get_logger(), "Missing arm Realtime Tick or battery voltage");
       return CallbackReturn::ERROR;
     }
   }
-  if (!monitored_arm_.empty()) {start_arm_watchdog();}
+  if (profile_) {start_readiness_monitor();}
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
@@ -210,11 +225,15 @@ controller_interface::CallbackReturn FfwRobotManager::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
   // An arm failure can deactivate the manager while the independent LED bus is still active.
-  if (head_led_ && !apply_led(HeadLed::shutdown(led_error_set_))) {
+  const auto stop = led_error_set_ ? HeadLed::Indication::Fault : HeadLed::Indication::Stopped;
+  if (readiness_ && !apply_led(source_->led.values(stop, steady_ms()))) {
     RCLCPP_WARN(get_node()->get_logger(), "Could not set the shutdown LED commands");
   }
-  arm_health_.reset();
-  watchdog_.reset();
+  source_check_.reset();
+  activity_sub_.reset();
+  diagnostics_sub_.reset();
+  joystick_mode_sub_.reset();
+  readiness_.reset();
   error_indices_.clear();
 
   return controller_interface::CallbackReturn::SUCCESS;
@@ -224,7 +243,7 @@ controller_interface::return_type FfwRobotManager::update(
   const rclcpp::Time & /*time*/,
   const rclcpp::Duration & /*period*/)
 {
-  if (watchdog_) {
+  if (readiness_) {
     const auto now_ms = steady_ms();
     const auto tick_progress_ms = require_device_ticks_ ? observe_device_ticks(now_ms) : -1;
     if (!led_error_set_ && params_.set_led_error_on_error) {
@@ -236,10 +255,8 @@ controller_interface::return_type FfwRobotManager::update(
         }
       }
     }
-    if (watchdog_->expired(now_ms, tick_progress_ms)) {
-      led_error_set_ = true;  // Like the original watchdog, latch red until reactivation.
-    }
-    const auto values = head_led_->values(led_error_set_);
+    const auto state = readiness_->evaluate(now_ms, tick_progress_ms, led_error_set_);
+    const auto values = source_->led.values(state, now_ms);
     if (!led_applied_ || applied_led_ != values) {
       led_applied_ = apply_led(values);
       if (led_applied_) {
@@ -272,15 +289,47 @@ bool FfwRobotManager::apply_led(const HeadLed::Values & values)
   return complete;
 }
 
-void FfwRobotManager::start_arm_watchdog()
+void FfwRobotManager::start_readiness_monitor()
 {
-  // The normal controller executor delivers diagnostics. Never spin inside update().
-  watchdog_ = std::make_shared<ArmWatchdog>(monitored_arm_, steady_ms());
-  arm_health_ = get_node()->create_subscription<diagnostic_msgs::msg::DiagnosticArray>(
-    "/diagnostics", rclcpp::QoS(10).best_effort().durability_volatile(),
-    [watchdog = watchdog_, clock = get_node()->get_clock()](
-      const diagnostic_msgs::msg::DiagnosticArray & msg) {
-      watchdog->observe(msg, steady_ms(), clock->now().nanoseconds());
+  // Diagnostics and lifecycle callbacks belong to this activation only.
+  auto node = get_node();
+  auto clock = node->get_clock();
+  auto monitor = std::make_shared<BringupReadiness>(
+    *profile_, source_, steady_ms(), clock->now().nanoseconds());
+  readiness_ = monitor;
+  const auto qos = rclcpp::QoS(1).reliable().transient_local();
+  joystick_mode_sub_ = node->create_subscription<std_msgs::msg::String>(
+    "/reference/joystick/mode", qos, [source = source_](const std_msgs::msg::String & msg) {
+      source->led.set_swerve(msg.data == "swerve");
+    });
+  activity_sub_ = node->create_subscription<BringupReadiness::Activity>(
+    "controller_manager/activity", qos, [monitor, clock](const BringupReadiness::Activity & msg) {
+      monitor->activity(msg, clock->now().nanoseconds());
+    });
+  diagnostics_sub_ = node->create_subscription<BringupReadiness::Reports>(
+    "/diagnostics", rclcpp::QoS(32).best_effort().durability_volatile(),
+    [monitor, clock](const BringupReadiness::Reports & msg) {
+      monitor->diagnostics(msg, steady_ms(), clock->now().nanoseconds());
+    });
+  // Cyclo publishes mode changes, not a heartbeat. Check graph ownership outside update().
+  std::weak_ptr<rclcpp_lifecycle::LifecycleNode> weak_node = node;
+  const std::string topic = control_status_sub_->get_topic_name();
+  source_check_ = node->create_wall_timer(std::chrono::milliseconds(250),
+      [monitor, source = source_, weak_node, topic, last = std::make_shared<std::string>()]() {
+        if (const auto owner = weak_node.lock()) {
+          try {
+            const auto sources = owner->get_publishers_info_by_topic(topic);
+            const auto * gid = sources.size() == 1 ? &sources.front().endpoint_gid() : nullptr;
+            source->check(gid, steady_ms());
+          } catch (const std::exception &) {
+            source->check(nullptr, steady_ms());
+          }
+          const auto current = monitor->description(steady_ms());
+          if (current != *last) {
+            RCLCPP_INFO(owner->get_logger(), "Bringup LED %s", current.c_str());
+            *last = current;
+          }
+        }
     });
 }
 

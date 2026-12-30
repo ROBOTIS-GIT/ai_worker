@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "controller_interface/controller_interface.hpp"
+#include "controller_manager_msgs/msg/controller_manager_activity.hpp"
 #include "diagnostic_msgs/msg/diagnostic_array.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
@@ -36,7 +37,9 @@
 
 namespace ffw_robot_manager
 {
-class ArmWatchdog;
+struct BringupProfile;
+class BringupReadiness;
+class ControlSource;
 
 class FfwRobotManager : public controller_interface::ControllerInterface
 {
@@ -68,15 +71,19 @@ protected:
   // Set only for a robot description which enables the byte GPIO on the sensor port.
   std::string monitored_arm_;
   std::array<size_t, 8> led_command_indices_{};
-  std::shared_ptr<HeadLed> head_led_;
+  std::shared_ptr<const BringupProfile> profile_;
+  std::shared_ptr<BringupReadiness> readiness_;
   HeadLed::Values applied_led_{};
   bool led_applied_ = false;
+  std::shared_ptr<ControlSource> source_;
   bool apply_led(const HeadLed::Values & values);
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr joystick_mode_sub_;
   rclcpp::Subscription<robotis_interfaces::msg::ControlModeStatus>::SharedPtr control_status_sub_;
-  std::shared_ptr<ArmWatchdog> watchdog_;
-  rclcpp::Subscription<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr arm_health_;
-  void start_arm_watchdog();
+  rclcpp::Subscription<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostics_sub_;
+  rclcpp::Subscription<controller_manager_msgs::msg::ControllerManagerActivity>::SharedPtr
+    activity_sub_;
+  rclcpp::TimerBase::SharedPtr source_check_;
+  void start_readiness_monitor();
 
   struct DeviceTick
   {

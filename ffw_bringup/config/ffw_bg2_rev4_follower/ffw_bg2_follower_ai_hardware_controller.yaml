@@ -94,3 +94,11 @@
       disable_torque_on_error: false
       set_led_error_on_error: true
       ffw_type: ffw_bg2_rev4
+      required_hardware: [ffw_bg2_follower, ffw_bg2_sensor]
+      required_controllers:
+        - joint_state_broadcaster
+        - ffw_robot_manager
+        - arm_l_controller
+        - arm_r_controller
+        - head_controller
+        - lift_controller

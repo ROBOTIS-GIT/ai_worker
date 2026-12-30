@@ -18,7 +18,9 @@
 
 from pathlib import Path
 
-from ffw_bringup.launch_utils import robot_manager_preflight, start_after_success
+from ffw_bringup.launch_utils import (
+    managed_controllers, robot_manager_preflight, start_after_success,
+)
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, RegisterEventHandler
 from launch.actions import IncludeLaunchDescription, LogInfo, OpaqueFunction, TimerAction
@@ -166,13 +168,13 @@ def generate_launch_description():
             '--controller-ros-args',
             '-r /lift_controller/joint_trajectory:='
             '/leader/joystick_controller_right/joint_trajectory',
-            'arm_l_controller',
-            'arm_r_controller',
-            'head_controller',
-            'lift_controller',
-            # Only rev4 configures ffw_robot_manager. '--' ends option parsing on rev2/3.
-            IfElseSubstitution(EqualsSubstitution(model, 'ffw_bg2_rev4_follower'),
-                               'ffw_robot_manager', '--'),
+            *managed_controllers([
+                'arm_l_controller',
+                'arm_r_controller',
+                'head_controller',
+                'lift_controller',
+            ], IfElseSubstitution(
+                EqualsSubstitution(model, 'ffw_bg2_rev4_follower'), 'ffw_robot_manager', '--')),
         ],
         parameters=[robot_description],
     )
@@ -283,7 +285,8 @@ def generate_launch_description():
                 and revision in ('ffw_bg2_rev2_follower', 'ffw_bg2_rev3_follower')
                 and not Path(teleoperation_configs[0].perform(context)).is_file()):
             return [LogInfo(msg=f'{revision}: joint controllers ready. Cartesian teleoperation '
-                                'requires a calculation model and collision policy for this revision.')]
+                                'requires a calculation model and collision policy '
+                                'for this revision.')]
         return [teleoperation_node]
 
     configured_teleoperation = OpaqueFunction(function=start_teleoperation)

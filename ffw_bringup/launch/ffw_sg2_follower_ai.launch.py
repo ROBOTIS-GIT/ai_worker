@@ -17,7 +17,8 @@
 # Authors: Sungho Woo, Woojin Wie, Wonho Yun
 
 from ffw_bringup.launch_utils import (
-    command_topic, controller_remaps, robot_manager_preflight, start_after_success,
+    command_topic, controller_remaps, managed_controllers, robot_manager_preflight,
+    start_after_success,
 )
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -162,11 +163,12 @@ def generate_launch_description():
         package='controller_manager',
         executable='spawner',
         arguments=controller_remaps() + [
-            'arm_l_controller',
-            'arm_r_controller',
-            'head_controller',
-            'lift_controller',
-            'ffw_robot_manager'
+            *managed_controllers([
+                'arm_l_controller',
+                'arm_r_controller',
+                'head_controller',
+                'lift_controller',
+            ]),
         ],
         parameters=[robot_description],
     )

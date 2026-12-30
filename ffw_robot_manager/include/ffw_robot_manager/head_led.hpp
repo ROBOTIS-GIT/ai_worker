@@ -38,39 +38,68 @@ public:
     mode_.store(mode_for(status), std::memory_order_relaxed);
   }
 
-  Values values(bool fault) const
+  enum class Indication : uint8_t
   {
-    const auto mode = mode_.load(std::memory_order_relaxed);
-    if (fault || mode == Mode::Error) {return error_color();}
-    if (mode == Mode::Starting) {return color(0, 0, 255, LedMode::RGB_BREATHE);}
-    if (mode == Mode::Switching) {return color(128, 0, 255, LedMode::RGB_BLINK);}
-    if (mode == Mode::Model) {return color(0, 255, 255, LedMode::RGB_BREATHE);}
-    if (mode == Mode::Idle) {return color(0, 0, 32, LedMode::RGB);}
+    Starting, TimedOut, Incomplete, Switching, Ready, Fault, Stopped
+  };
+  enum class Mode : uint8_t {Starting, Switching, Model, Teleop, Left, Right, Both, Idle, Error};
+
+  Mode mode() const {return mode_.load(std::memory_order_relaxed);}
+
+  // Called from update() or after it has stopped, never from a ROS callback.
+  Values values(Indication state, int64_t now_ms)
+  {
+    const auto current = mode();
+    if (state != Indication::Ready) {ready_since_ms_ = -1;}
+    if (state == Indication::Fault || current == Mode::Error) {return error_color();}
+    if (state == Indication::Stopped) {return color(0, 255, 255, LedMode::RGB);}
+    if (state == Indication::TimedOut) {return color(255, 0, 0, LedMode::RGB);}
+    if (state == Indication::Incomplete) {return color(255, 72, 0, LedMode::RGB_BLINK);}
+    if (state == Indication::Starting || current == Mode::Starting || current == Mode::Idle) {
+      return color(255, 72, 0, LedMode::RGB_BREATHE);
+    }
+    if (state == Indication::Switching || current == Mode::Switching) {
+      return color(128, 0, 255, LedMode::RGB_BLINK);
+    }
+    // Interleave a host-generated pulse with the original source indication.
+    // A board can keep a static color or a firmware effect after its writer dies.
+    // Only repeated green-to-source transitions advertise a live bringup.
+    if (ready_since_ms_ < 0) {ready_since_ms_ = now_ms;}
+    if ((now_ms - ready_since_ms_) % 4000 < 600) {
+      return color(0, 255, 0, LedMode::RGB);
+    }
+    if (current == Mode::Model) {return color(0, 255, 255, LedMode::RGB_BREATHE);}
 
     const double blue = swerve_.load(std::memory_order_relaxed) ? 0.0 : 255.0;
-    const bool left = mode == Mode::Left || mode == Mode::Both;
-    const bool right = mode == Mode::Right || mode == Mode::Both;
+    const bool left = current == Mode::Left || current == Mode::Both;
+    const bool right = current == Mode::Right || current == Mode::Both;
     return {{255, 255, blue, 255, 255, blue,
       static_cast<double>(left ? LedMode::RGB : LedMode::RGB_BREATHE),
       static_cast<double>(right ? LedMode::RGB : LedMode::RGB_BREATHE)}};
   }
 
-  static Values shutdown(bool latched_error = false)
-  {
-    return latched_error ? error_color() : color(0, 255, 255, LedMode::RGB);
-  }
-
 private:
   static Values error_color() {return color(255, 0, 0, LedMode::RGB_BLINK);}
 
-  enum class Mode : uint8_t {Starting, Switching, Model, Teleop, Left, Right, Both, Idle, Error};
-
   static Mode mode_for(const Status & status)
   {
-    if (status.state == Status::STATE_ERROR) {return Mode::Error;}
+    if (status.state == Status::STATE_ERROR ||
+      status.left_preset_state == Status::PRESET_ERROR ||
+      status.right_preset_state == Status::PRESET_ERROR ||
+      status.left_initial_pose_state == Status::INITIAL_POSE_ERROR ||
+      status.right_initial_pose_state == Status::INITIAL_POSE_ERROR)
+    {
+      return Mode::Error;
+    }
     const auto & source = status.control_source;
     if (source == Status::CONTROL_SOURCE_STARTING) {return Mode::Starting;}
     if (source == Status::CONTROL_SOURCE_SWITCHING) {return Mode::Switching;}
+    if (status.state == Status::STATE_LOADING || status.state == Status::STATE_ACTIVATING) {
+      return Mode::Switching;
+    }
+    if (status.state != Status::STATE_HOLDING && status.state != Status::STATE_ACTIVE) {
+      return Mode::Idle;
+    }
     if (source == Status::CONTROL_SOURCE_MODEL_ACTION) {return Mode::Model;}
     if (source != Status::CONTROL_SOURCE_TELEOP) {return Mode::Idle;}
     if (status.active_arms == Status::ARMS_LEFT) {return Mode::Left;}
@@ -85,6 +114,7 @@ private:
     return {{red, green, blue, red, green, blue, value, value}};
   }
 
+  int64_t ready_since_ms_ = -1;
   std::atomic<Mode> mode_{Mode::Starting};
   std::atomic<bool> swerve_{false};
 };

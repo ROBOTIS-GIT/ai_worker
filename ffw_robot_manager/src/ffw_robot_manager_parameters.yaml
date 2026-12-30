@@ -15,3 +15,22 @@ ffw_robot_manager:
     default_value: "",
     description: "FFW robot type (e.g., 'ffw_sg2_rev1'). Used to determine battery monitoring configuration."
   }
+  required_controllers: {
+    type: string_array,
+    default_value: [],
+    read_only: true,
+    description: "Final controllers required for a ready indication. Exclude temporary startup controllers."
+  }
+  required_hardware: {
+    type: string_array,
+    default_value: [],
+    read_only: true,
+    description: "DHI components that must be active and report fresh RX on their own ports."
+  }
+  bringup_timeout_ms: {
+    type: int,
+    default_value: 30000,
+    read_only: true,
+    validation: {bounds<>: [1000, 300000]},
+    description: "Time allowed for the initial controller and source handoff before indicating incomplete bringup."
+  }

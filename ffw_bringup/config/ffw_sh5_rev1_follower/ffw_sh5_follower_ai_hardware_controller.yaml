@@ -330,3 +330,18 @@
       disable_torque_on_error: false
       set_led_error_on_error: true
       ffw_type: ffw_sh5_rev1
+      required_hardware: [ffw_sh5_follower, ffw_sh5_sensor, ffw_sh5_base]
+      required_controllers:
+        - joint_state_broadcaster
+        - ffw_robot_manager
+        - arm_l_controller
+        - arm_r_controller
+        - head_controller
+        - lift_controller
+        - hand_l_controller
+        - hand_r_controller
+        - effort_l_controller
+        - effort_r_controller
+        - pressure_l_broadcaster
+        - pressure_r_broadcaster
+        - swerve_drive_controller

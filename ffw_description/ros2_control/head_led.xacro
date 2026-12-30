@@ -2,10 +2,14 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="public_dhi_parameters.xacro"/>
 
-  <xacro:macro name="ffw_head_led_gpio" params="enabled">
+  <xacro:macro name="ffw_head_led_gpio" params="enabled read_clock:=false">
     <gpio name="led">
       <param name="type">controller</param>
       <param name="ID">91</param>
+      <!-- The dedicated head bus has no IMU. A successful write is not a periodic RX. -->
+      <xacro:if value="${read_clock}">
+        <state_interface name="Millis"/>
+      </xacro:if>
       <xacro:if value="${enabled}">
         <command_interface name="Neopixel_Head_Left_Red"/>
         <command_interface name="Neopixel_Head_Left_Green"/>
@@ -42,9 +46,13 @@
             </xacro:unless>
             <xacro:if value="${gpio_led}">
               <param name="on_change_byte_gpio">led</param>
+              <xacro:unless value="${use_mock_hardware}">
+                <param name="diagnostics_enabled">true</param>
+              </xacro:unless>
             </xacro:if>
           </hardware>
-          <xacro:ffw_head_led_gpio enabled="${gpio_led}"/>
+          <xacro:ffw_head_led_gpio enabled="${gpio_led}"
+              read_clock="${gpio_led and not use_mock_hardware}"/>
         </ros2_control>
       </xacro:if>
     </xacro:unless>

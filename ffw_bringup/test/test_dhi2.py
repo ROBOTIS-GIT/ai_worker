@@ -16,9 +16,10 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from ament_index_python.packages import get_package_share_directory
-from ffw_bringup.launch_utils import validate_robot_manager_config
+from ffw_bringup.launch_utils import managed_controllers, validate_robot_manager_config
 import pytest
 import xacro
+import yaml
 
 
 @pytest.mark.parametrize('bad', ['true', '"false"', '1'])
@@ -47,8 +48,13 @@ def test_unsupported_torque_policy_fails_even_between_wildcard_sections(tmp_path
 @pytest.mark.parametrize('mock', ['false', 'true'])
 def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
     bringup = Path(get_package_share_directory('ffw_bringup'))
-    validate_robot_manager_config(
-        bringup / 'config' / model / f'{arm}_ai_hardware_controller.yaml')
+    config = bringup / 'config' / model / f'{arm}_ai_hardware_controller.yaml'
+    validate_robot_manager_config(config)
+    # The YAML repeats the /** scope. Read each mapping independently.
+    entries = yaml.compose(config.read_text(), Loader=yaml.SafeLoader).value
+    manager, = [yaml.safe_load(yaml.serialize(group))['ffw_robot_manager']['ros__parameters']
+                for _, group in entries
+                if any(k.value == 'ffw_robot_manager' for k, _ in group.value)]
     desc = Path(get_package_share_directory('ffw_description'))
     source = desc / 'urdf' / model / f'{arm}.urdf.xacro'
     options = {'ros2_control_type': arm + mode, 'use_mock_hardware': mock}
@@ -84,7 +90,26 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
     assert len(sensor.findall("gpio[@name='imu']/state_interface")) == (9 if mobile else 0)
     assert sensor.findtext("gpio[@name='led']/param[@name='ID']") == '91'
     ports = [c.findtext("hardware/param[@name='port_name']") for c in components]
+    expected = {
+        'joint_state_broadcaster', 'arm_l_controller', 'arm_r_controller', 'lift_controller',
+        'head_controller', 'ffw_robot_manager',
+    }
+    if mobile:
+        expected.add('swerve_drive_controller')
+    if arm == 'ffw_sh5_follower':
+        expected.update({
+            'hand_l_controller', 'hand_r_controller', 'effort_l_controller',
+            'effort_r_controller', 'pressure_l_broadcaster', 'pressure_r_broadcaster',
+        })
+    assert sorted(manager['required_controllers']) == sorted(expected)
+    assert sorted(manager['required_hardware']) == sorted(c.get('name') for c in components)
+    clock = "gpio[@name='led']/state_interface[@name='Millis']"
+    assert (sensor.find(clock) is not None) == (mock == 'false' and not mobile)
     if mock == 'false':
+        for component in components:
+            enabled, = component.findall("hardware/param[@name='diagnostics_enabled']")
+            assert enabled.text == 'true'
+            assert component.find('gpio/state_interface') is not None
         assert all(ports) and len(set(ports)) == len(ports)
 
     monkeypatch.delenv('AI_WORKER_DHI2')
@@ -101,3 +126,11 @@ def test_dhi2_manager_interfaces(monkeypatch, model, arm, mode, mock):
     for component in systems():
         assert component.find("hardware/param[@name='recovery_enabled']") is None
         assert component.find('gpio/' + tick) is None
+
+
+def test_dhi2_claims_led_before_arm_controller_setup(monkeypatch):
+    controls = ['arm_l_controller', 'arm_r_controller']
+    monkeypatch.setenv('AI_WORKER_DHI2', 'true')
+    assert managed_controllers(controls) == ['ffw_robot_manager', *controls]
+    monkeypatch.delenv('AI_WORKER_DHI2')
+    assert managed_controllers(controls) == [*controls, 'ffw_robot_manager']

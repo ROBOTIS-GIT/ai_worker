@@ -205,3 +205,12 @@
       disable_torque_on_error: false
       set_led_error_on_error: true
       ffw_type: ffw_sg2_rev1
+      required_hardware: [ffw_sg2_follower, ffw_sg2_sensor, ffw_sg2_base]
+      required_controllers:
+        - joint_state_broadcaster
+        - ffw_robot_manager
+        - arm_l_controller
+        - arm_r_controller
+        - head_controller
+        - lift_controller
+        - swerve_drive_controller
